@@ -1,5 +1,5 @@
 import type { Layout } from '../domain/rules';
-import { WORDS } from '../../testing/words';
+import { ANSWERS } from '../../testing/words';
 import { DAILY, WEEKLY } from './config';
 import { generateFree } from './free-board';
 import { Scheduler } from './schedule';
@@ -10,7 +10,7 @@ import { buildIndex } from './word-index';
  * Desktop budgets are 1/5 of the phone budgets: scheduled ≤ 100 ms, Free ≤ 10 ms.
  */
 const enabled = (globalThis as { process?: { env?: Record<string, string> } }).process?.env?.['BENCH'] === '1';
-const ix = buildIndex(WORDS);
+const ix = buildIndex(ANSWERS);
 
 /**
  * Worst uncached cost of opening the last period of each block in [firstBlock, lastBlock].
@@ -60,7 +60,7 @@ describe.skipIf(!enabled)('generation benchmark', () => {
   });
 
   it.each<Layout>(['small', 'full'])('builds a Free %s board within budget', (layout) => {
-    const banned = new Uint8Array(WORDS.length);
+    const banned = new Uint8Array(ANSWERS.length);
     let worst = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const start = performance.now();

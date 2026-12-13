@@ -31,11 +31,12 @@ export class GameService {
 
   constructor(private readonly deps: GameServiceDeps) {}
 
-  init(listText: string): void {
-    const words = parseWordList(listText);
+  /** answers: the common words boards are built from; dictionary: every accepted guess (answers always are). */
+  init(answers: string, dictionary = ''): void {
+    const words = parseWordList(answers);
     if (!words.length) throw new Error('empty word list');
     this.ix = buildIndex(words);
-    this.dictionary = new Set(words);
+    this.dictionary = new Set([...words, ...parseWordList(dictionary)]);
     this.repo = new SaveRepo(this.deps.store, this.deps.prefix, fnv1a(words.join('\n')).toString(36));
     this.scheduler = new Scheduler(this.ix, this.repo.boardCache);
   }

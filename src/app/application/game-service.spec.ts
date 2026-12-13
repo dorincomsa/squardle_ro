@@ -1,16 +1,17 @@
 import { FakeClock, FakeSeeds, FakeStore } from '../../testing/fakes';
-import { WORDS } from '../../testing/words';
+import { ANSWERS, WORDS } from '../../testing/words';
 import { allWords } from '../domain/puzzle';
 import { GameService } from './game-service';
 
-const LIST = WORDS.join('\n');
+const LIST = ANSWERS.join('\n');
+const DICTIONARY = WORDS.join('\n');
 const DAY = new Date(2026, 11, 13, 10, 0); // Sunday 13 Dec 2026
 const NEXT_DAY = new Date(2026, 11, 14, 10, 0);
 
 function setup(now = DAY, store = new FakeStore()) {
   const clock = new FakeClock(now);
   const service = new GameService({ store, clock, seeds: new FakeSeeds(), prefix: 'joc' });
-  service.init(LIST);
+  service.init(LIST, DICTIONARY);
   return { service, store, clock };
 }
 
@@ -89,6 +90,16 @@ describe('GameService', () => {
     free.submit(free.state.puzzle.cols[0]);
     const later = setup(NEXT_DAY, store).service.resumeFree();
     expect(later?.state).toEqual(free.state);
+  });
+
+  it('accepts any dictionary word as a guess but builds boards only from answers', () => {
+    const rare = WORDS.find((w) => !ANSWERS.includes(w))!;
+    const { service } = setup();
+    const daily = service.open('daily');
+    expect(daily.submit(rare).ok).toBe(true);
+    for (const layout of ['small', 'full', 'small', 'full'] as const) {
+      for (const w of allWords(service.startFree(layout).state.puzzle)) expect(ANSWERS).toContain(w);
+    }
   });
 
   it('labels periods by local date and ISO week', () => {

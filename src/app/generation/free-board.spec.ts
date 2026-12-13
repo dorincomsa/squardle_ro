@@ -1,12 +1,12 @@
 import { allWords, assertValidPuzzle } from '../domain/puzzle';
 import type { Layout } from '../domain/rules';
-import { WORDS } from '../../testing/words';
+import { ANSWERS } from '../../testing/words';
 import { generateFree } from './free-board';
 import { Scheduler } from './schedule';
 import { banWords, buildIndex } from './word-index';
 
-const ix = buildIndex(WORDS);
-const dictionary = new Set(WORDS);
+const ix = buildIndex(ANSWERS);
+const dictionary = new Set(ANSWERS);
 
 describe('generateFree', () => {
   // today's Daily + this week's Weekly answers are off-limits

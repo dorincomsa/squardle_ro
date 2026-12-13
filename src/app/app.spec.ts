@@ -30,7 +30,7 @@ describe('App', () => {
     expect(play.querySelector('.count')!.textContent).toBe('10');
   });
 
-  it('reads "ȚARĂȘ" + Enter from the physical keyboard as the guess "taras"', async () => {
+  it('reads "ȚĂȚĂȘ" + Enter from the physical keyboard as the guess "tatas"', async () => {
     const { store } = await setup();
     const submitted: string[] = [];
     const enter = store.enter.bind(store);
@@ -38,9 +38,9 @@ describe('App', () => {
       submitted.push(store.draft());
       enter();
     });
-    for (const k of ['Ț', 'A', 'R', 'Ă', 'Ș']) press(k);
+    for (const k of ['Ț', 'Ă', 'Ț', 'Ă', 'Ș']) press(k);
     press('Enter');
-    expect(submitted).toEqual(['taras']);
+    expect(submitted).toEqual(['tatas']);
     expect(store.message()).toBe('unknown'); // not in the list: rejected, no life lost
     expect(store.game()!.lives).toBe(10);
   });

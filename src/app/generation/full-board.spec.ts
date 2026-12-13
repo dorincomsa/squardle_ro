@@ -1,12 +1,12 @@
 import { allWords, assertValidPuzzle } from '../domain/puzzle';
-import { WORDS } from '../../testing/words';
+import { ANSWERS } from '../../testing/words';
 import { generateFull } from './full-board';
 import { seeded } from './rng';
 import { buildIndex } from './word-index';
 
-const ix = buildIndex(WORDS);
-const dictionary = new Set(WORDS);
-const none = new Uint8Array(WORDS.length);
+const ix = buildIndex(ANSWERS);
+const dictionary = new Set(ANSWERS);
+const none = new Uint8Array(ANSWERS.length);
 
 describe('generateFull', () => {
   it('builds valid boards from the list for 100 seeds', () => {
@@ -20,18 +20,18 @@ describe('generateFull', () => {
   it('places the anchor as a row or a column, for nearly every word', () => {
     let found = 0;
     for (let s = 0; s < 100; s++) {
-      const anchor = (s * 131) % WORDS.length;
+      const anchor = (s * 131) % ANSWERS.length;
       const p = generateFull(ix, { anchor, banned: none, rnd: seeded(`a/${s}`), budget: 3000 });
       if (!p) continue; // rare words fit few full boards; the scheduler skips them
       assertValidPuzzle(p, dictionary);
-      expect(allWords(p)).toContain(WORDS[anchor]);
+      expect(allWords(p)).toContain(ANSWERS[anchor]);
       found++;
     }
     expect(found).toBeGreaterThanOrEqual(90);
   });
 
   it('never uses banned words', () => {
-    const banned = new Uint8Array(WORDS.length).map((_, i) => (i % 10 === 0 ? 1 : 0));
+    const banned = new Uint8Array(ANSWERS.length).map((_, i) => (i % 10 === 0 ? 1 : 0));
     for (let s = 0; s < 100; s++) {
       const p = generateFull(ix, { banned, rnd: seeded(`b/${s}`), budget: 3000 });
       expect(p).not.toBeNull();
@@ -40,7 +40,7 @@ describe('generateFull', () => {
   });
 
   it('uses only allowed words when an allow-list is given', () => {
-    const allow = new Uint8Array(WORDS.length).map((_, i) => (i % 10 === 0 ? 0 : 1));
+    const allow = new Uint8Array(ANSWERS.length).map((_, i) => (i % 10 === 0 ? 0 : 1));
     for (let s = 0; s < 30; s++) {
       const p = generateFull(ix, { banned: none, allow, rnd: seeded(`w/${s}`), budget: 3000 });
       expect(p).not.toBeNull();

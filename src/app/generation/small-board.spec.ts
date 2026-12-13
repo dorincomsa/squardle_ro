@@ -1,12 +1,12 @@
 import { allWords, assertValidPuzzle } from '../domain/puzzle';
-import { WORDS } from '../../testing/words';
+import { ANSWERS } from '../../testing/words';
 import { seeded } from './rng';
 import { generateSmall } from './small-board';
 import { buildIndex } from './word-index';
 
-const ix = buildIndex(WORDS);
-const dictionary = new Set(WORDS);
-const none = new Uint8Array(WORDS.length);
+const ix = buildIndex(ANSWERS);
+const dictionary = new Set(ANSWERS);
+const none = new Uint8Array(ANSWERS.length);
 
 describe('generateSmall', () => {
   it('builds valid boards from the list for 200 seeds', () => {
@@ -20,17 +20,18 @@ describe('generateSmall', () => {
   it('includes the anchor, as a row or a column, for nearly every word', () => {
     let found = 0;
     for (let s = 0; s < 200; s++) {
-      const anchor = (s * 97) % WORDS.length;
+      const anchor = (s * 97) % ANSWERS.length;
       const p = generateSmall(ix, { anchor, banned: none, rnd: seeded(`a/${s}`), budget: 400 });
       if (!p) continue; // a few words fit no small board within budget; the scheduler skips them
-      expect(allWords(p)).toContain(WORDS[anchor]);
+      expect(allWords(p)).toContain(ANSWERS[anchor]);
       found++;
     }
     expect(found).toBeGreaterThanOrEqual(190);
   });
 
   it('never uses banned words', () => {
-    const banned = new Uint8Array(WORDS.length).map((_, i) => (i % 3 === 0 ? 1 : 0));
+    // 20% banned: above the ~12% the Daily no-repeat window bans at most.
+    const banned = new Uint8Array(ANSWERS.length).map((_, i) => (i % 5 === 0 ? 1 : 0));
     for (let s = 0; s < 200; s++) {
       const p = generateSmall(ix, { banned, rnd: seeded(`b/${s}`), budget: 400 });
       expect(p).not.toBeNull();
@@ -39,7 +40,7 @@ describe('generateSmall', () => {
   });
 
   it('uses only allowed words when an allow-list is given', () => {
-    const allow = new Uint8Array(WORDS.length).map((_, i) => (i % 2 === 0 ? 1 : 0));
+    const allow = new Uint8Array(ANSWERS.length).map((_, i) => (i % 2 === 0 ? 1 : 0));
     for (let s = 0; s < 50; s++) {
       const p = generateSmall(ix, { banned: none, allow, rnd: seeded(`w/${s}`), budget: 400 });
       expect(p).not.toBeNull();

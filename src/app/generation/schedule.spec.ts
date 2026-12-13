@@ -1,12 +1,12 @@
 import { allWords, assertValidPuzzle, type Puzzle } from '../domain/puzzle';
-import { WORDS } from '../../testing/words';
+import { ANSWERS } from '../../testing/words';
 import { DAILY, WEEKLY } from './config';
 import { shuffle, seeded } from './rng';
 import { type BoardCache, Scheduler } from './schedule';
 import { buildIndex } from './word-index';
 
-const ix = buildIndex(WORDS);
-const dictionary = new Set(WORDS);
+const ix = buildIndex(ANSWERS);
+const dictionary = new Set(ANSWERS);
 const DAYS = 3650; // 10 years
 const WEEKS = Math.ceil(DAYS / 7);
 

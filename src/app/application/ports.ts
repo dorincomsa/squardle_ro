@@ -11,9 +11,16 @@ export interface Clock {
   now(): Date;
 }
 
+/** Raw word-list texts, one word per line. */
+export interface WordLists {
+  /** Common words that boards are built from; always accepted as guesses. */
+  readonly answers: string;
+  /** Every word accepted as a guess. */
+  readonly dictionary: string;
+}
+
 export interface WordSource {
-  /** Raw word-list text (one word per line). */
-  load(): Promise<string>;
+  load(): Promise<WordLists>;
 }
 
 export interface SeedSource {

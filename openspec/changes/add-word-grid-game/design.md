@@ -3,7 +3,9 @@
 ## Context
 
 - The repo is a fresh Angular 22 scaffold: standalone components, signals, Vitest with jsdom, plain CSS, no router. Component style budget: 4 kB warning, 8 kB error.
-- `public/all_words_five.txt` holds 4,169 unique lowercase a–z words. It is fetched at runtime.
+- `public/all_words_five.txt` is the dictionary of accepted guesses: 11,553 unique lowercase a–z words, sorted (the original 4,169 plus the 7,384 five-letter words from listedecuvinte.com that were missing).
+- `public/answers_five.txt` is the answer list: the 3,000 most common dictionary words, by frequency in Romanian subtitles (hermitdave/FrequencyWords), minus `tools/answer-blocklist.txt` (vulgar words, names, English). `node tools/build-answers.mjs [size]` rebuilds it. Below about 2,500 words the uncached Weekly worst case passes 100 ms (1,500 words: about 1 s).
+- Both lists are fetched at runtime. Boards are built from the answer list only.
 - The specs fix the rules. This document fixes the code shape. The measured numbers that justify the generation choices are in the Appendix.
 
 ## Goals / Non-Goals
@@ -65,7 +67,7 @@ src/app/
 │  └─ game-service.ts   init(words), open(mode), startFree(layout)
 ├─ infrastructure/
 │  ├─ local-store.ts    KeyValueStore over localStorage, memory fallback
-│  └─ browser.ts        fetchWords, systemClock, cryptoSeed
+│  └─ browser.ts        fetchWords (answers + dictionary), systemClock, cryptoSeed
 ├─ ui/
 │  ├─ providers.ts      port InjectionTokens + provideGame(adapters)
 │  ├─ strings.ro.ts     every Romanian string + TITLE ("Crucis")
@@ -155,8 +157,8 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 3. **Ports isolate I/O.** `KeyValueStore`, `Clock`, `WordSource` and `SeedSource` are interfaces in `application/ports.ts`. Tests pass in-memory fakes, and the browser adapters are each under 30 lines.
 4. **Saves hold the inputs, not the state.** Daily and Weekly save `{ guesses }` under `PREFIX:v1:GEN_VERSION:listHash:mode:periodId`, and loading rebuilds through `replay`. Free saves `{ puzzle, guesses }` under `PREFIX:v1:free`, because its spoiler bans change daily. Stale period keys are deleted on open, and storage errors fall back to memory.
 5. **Search indexes.**
-   - Small boards use a signature map on letters 1, 3 and 5 (`bySig`, 2,343 keys) plus `pairMask[(x,y)]`, a 26-bit mask of the valid third letters.
-   - Full boards use a prefix trie (8,941 nodes) in typed arrays: `child`, `mask`, `leaf`.
+   - Small boards use a signature map on letters 1, 3 and 5 (`bySig`, 1,602 keys) plus `pairMask[(x,y)]`, a 26-bit mask of the valid third letters.
+   - Full boards use a prefix trie (6,350 nodes) in typed arrays: `child`, `mask`, `leaf`.
    - Per-position letter maps were rejected for full boards: the constraints are prefixes, which the trie checks with one AND per letter.
 6. **Small generator.**
    1. H1 = the anchor (or seeded words).
@@ -202,7 +204,7 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 - **[Hub words recur]**, e.g. `neant` 50 times in 10 years. → Raising the window is a one-constant change in `generation/config.ts`.
 - **[Repeats at block boundaries]**: the owner accepted these.
 - **[Slow phones]**: the uncached Daily worst case is about 105 ms on desktop. → Cache per period; task 3.7 measures it, and a Web Worker is the fallback.
-- **[Obscure answers]**: the full list is used for now. → `opts.allow` is supported, so a curated list can be added later without API changes.
+- **[Obscure answers]**: resolved by the separate answer list of common words. → Frequency in subtitles also ranks some names and English words high; `tools/answer-blocklist.txt` removes those found, and more can be added.
 - **[A 12-box ring and 4 arrow groups crowd small cells]** → Use proportional sizing, and check at 360 px (task 6.9).
 
 ## Open Questions
@@ -215,12 +217,14 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 
 | | Daily (6 words) | Weekly (10 words) |
 |---|---|---|
-| Boards with distinct words | 21.9 billion | 4,528,514 |
-| Single random board | p50 0.05 ms, max 2.6 ms | p50 0.16 ms, p99 2.6 ms |
-| Opening a period, uncached worst case (implementation, task 3.7) | 37.6 ms (includes its Weekly blocks) | 32.8 ms |
-| Free board, worst of 200 | 0.3 ms | 3.1 ms |
-| Browser, 4× CPU throttle, empty cache (task 7.3): word list received → board shown | 433 ms worst (day 383, 93 boards built) | included (day 363 builds a whole Weekly block: 394 ms) |
-| Same, page start → board (adds bundle + word-list download) | 565 ms worst | — |
-| Most frequent word over 10 years with the chosen rules | `neant` 50× | 17× |
+| Boards with distinct words † | 21.9 billion | 4,528,514 |
+| Single random board † | p50 0.05 ms, max 2.6 ms | p50 0.16 ms, p99 2.6 ms |
+| Opening a period, uncached worst case (implementation, task 3.7) | 55.6 ms (includes its Weekly blocks; was 37.6 ms †) | 45.6 ms (was 32.8 ms †) |
+| Free board, worst of 200 | 0.3 ms | 2.6 ms |
+| Browser, 4× CPU throttle, empty cache (task 7.3): word list received → board shown † | 433 ms worst (day 383, 93 boards built) | included (day 363 builds a whole Weekly block: 394 ms) |
+| Same, page start → board (adds bundle + word-list download) † | 565 ms worst | — |
+| Most frequent word over 10 years with the chosen rules † | `neant` 50× | 17× |
+
+† Measured on the original 4,169-word list. The rows without † were re-run (`BENCH=1`) on the 3,000-word answer list; fewer words means fewer boards per anchor, so generation is slower but within budget.
 
 Uniform sampling over boards was rejected: `arama` is in 5.4% of all Weekly boards, while the median word is in 0.1%.

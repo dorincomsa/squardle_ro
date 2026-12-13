@@ -55,7 +55,8 @@ export class GameStore {
   async init(): Promise<void> {
     this.status.set('loading');
     try {
-      this.service.init(await this.words.load());
+      const { answers, dictionary } = await this.words.load();
+      this.service.init(answers, dictionary);
       this.sessions.clear();
       this.status.set('ready');
       this.switchMode(this.mode());

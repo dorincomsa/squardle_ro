@@ -47,11 +47,15 @@ Every word in a puzzle SHALL be a 5-letter entry from the game's word list. The 
 - **THEN** all its words SHALL be pairwise distinct and present in the word list
 
 ### Requirement: Word list
-The game SHALL use the bundled list of lowercase 5-letter Romanian words written without diacritics (letters a–z only). Entries that are not exactly 5 letters a–z SHALL be ignored, and duplicates SHALL be removed. The same list SHALL serve as both the source of answers and the dictionary of accepted guesses.
+The game SHALL use two bundled lists of lowercase 5-letter Romanian words written without diacritics (letters a–z only): a dictionary of accepted guesses, and a smaller answer list of common words. Every puzzle word SHALL come from the answer list. A guess SHALL be accepted if it is in either list. In both lists, entries that are not exactly 5 letters a–z SHALL be ignored, and duplicates SHALL be removed.
 
 #### Scenario: Malformed entries are ignored
-- **WHEN** the list contains an empty line, a 4-letter entry or an entry with a diacritic
+- **WHEN** a list contains an empty line, a 4-letter entry or an entry with a diacritic
 - **THEN** that entry SHALL NOT be used as an answer or accepted as a guess
+
+#### Scenario: Rare words are guesses, never answers
+- **WHEN** a word is in the dictionary but not in the answer list
+- **THEN** it SHALL be accepted as a guess, and SHALL NOT appear in any Daily, Weekly or Free puzzle
 
 ### Requirement: Deterministic puzzle per period
 The browser SHALL generate the Daily and Weekly puzzles itself, with no server and no pre-built puzzle file. Each puzzle SHALL be determined only by the mode, the period number (days or weeks since a fixed launch date), the word list and the generator version. Every player SHALL therefore get the same board for the same mode and period.
