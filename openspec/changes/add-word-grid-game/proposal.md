@@ -14,7 +14,7 @@ The repo used to hold a single-file Romanian word-grid game ("Careu") built from
   - Fair word rotation: each period is anchored on the next word of a seeded deck.
   - No-repeat windows: 60 days for Daily, in 64-day blocks; 26 weeks for Weekly, in 26-week blocks.
   - Daily never reuses this week's Weekly answers.
-  - Measured on the real answer list: opening a period uncached takes at most 56 ms for Daily and 46 ms for Weekly on desktop.
+  - Measured on the real answer list: opening a period uncached takes at most 40 ms for Daily and 33 ms for Weekly on desktop.
 - Add the turn loop: the player types one 5-letter word, and it is written into row N and column N of the active slot. Slots advance 1 → 2 → … → last, then wrap, skipping finished slots.
 - Add per-cell colour feedback judged against the whole board:
   - green: right cell;
@@ -45,7 +45,7 @@ None. There are no existing specs.
 ## Impact
 
 - **Code**: New Angular feature code under `src/app/`, made of pure game-logic modules (board, generator, rules engine) plus components (board, keyboard, status, result). The default `app.html` welcome page is replaced.
-- **Assets**: `public/all_words_five.txt` (11,553 lowercase a–z words: the original 4,169 plus the five-letter words from listedecuvinte.com), the dictionary of accepted guesses, and `public/answers_five.txt` (its 3,000 most common words, built by `tools/build-answers.mjs`), the answer list. Both are fetched at runtime.
+- **Assets**: `public/all_words_five.txt` (11,502 lowercase a–z words: the original 4,169 plus the five-letter words from listedecuvinte.com, without English words), the dictionary of accepted guesses, and `public/answers_five.txt` (its 3,000 most common words, built by `tools/build-answers.mjs`), the answer list. Both are fetched at runtime.
 - **Storage**: The browser's `localStorage` holds per-period progress and the current Free game. There is no backend.
 - **Dependencies**: None beyond the Angular scaffold.
 - **Trade-off accepted**: Editing the word list or the generator changes every Daily and Weekly board, including the current one. Saves are keyed by a hash of the list, so an affected in-progress game restarts instead of breaking.

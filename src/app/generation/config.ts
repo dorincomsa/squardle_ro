@@ -2,7 +2,7 @@
  * Generation tuning. Changing any value (or the word list) changes every scheduled board:
  * bump GEN_VERSION so saved games and caches from the old boards are ignored.
  */
-export const GEN_VERSION = 2;
+export const GEN_VERSION = 3;
 
 export interface ScheduleConfig {
   /** Periods per block; history never crosses a block boundary. */

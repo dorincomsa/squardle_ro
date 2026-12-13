@@ -31,12 +31,12 @@ describe('buildIndex on a small fixture', () => {
 });
 
 describe('buildIndex on the real list', () => {
-  it('has 1,602 signatures and 6,350 trie nodes, built in under 5 ms', () => {
+  it('has 1,599 signatures and 6,346 trie nodes, built in under 5 ms', () => {
     const start = performance.now();
     const ix = buildIndex(ANSWERS);
     const ms = performance.now() - start;
-    expect(ix.bySig.size).toBe(1602);
-    expect(ix.nodes).toBe(6350);
+    expect(ix.bySig.size).toBe(1599);
+    expect(ix.nodes).toBe(6346);
     expect(ms).toBeLessThan(50); // CI-safe bound; typically < 5 ms
   });
 });

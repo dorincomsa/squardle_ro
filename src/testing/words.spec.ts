@@ -3,7 +3,7 @@ import { FULL, SMALL } from './fixtures';
 import { ANSWERS, WORDS } from './words';
 
 it('loads the real word lists; every answer is in the dictionary', () => {
-  expect(WORDS.length).toBe(11553);
+  expect(WORDS.length).toBe(11502);
   expect(ANSWERS.length).toBe(3000);
   const dictionary = new Set(WORDS);
   expect(ANSWERS.filter((w) => !dictionary.has(w))).toEqual([]);

@@ -28,7 +28,7 @@ Each task produces one file (or a tightly related pair) plus its `*.spec.ts`, an
 ## 3. Generation (pure, imports `domain` only)
 
 - [x] 3.1 Add `config.ts` (`GEN_VERSION`, the windows, blocks and budgets) and `rng.ts` (`fnv1a`, `mulberry32`, `shuffle`). Verify with unit tests that the same seed gives the same sequence and shuffle.
-- [x] 3.2 Add `word-index.ts` (`bySig`, `pairMask`, `byFirst` and the trie in typed arrays). Verify with unit tests on a 10-word fixture (expected masks and leaves), and that the real answer list gives 1,602 signatures and 6,350 nodes.
+- [x] 3.2 Add `word-index.ts` (`bySig`, `pairMask`, `byFirst` and the trie in typed arrays). Verify with unit tests on a 10-word fixture (expected masks and leaves), and that the real answer list gives 1,599 signatures and 6,346 nodes.
 - [x] 3.3 Add `small-board.ts` (`generateSmall`, Decision 6, supporting `opts.allow`). Verify with unit tests over 200 seeds:
   - `assertValidPuzzle` passes, and no banned or disallowed words are used;
   - the anchor is present;

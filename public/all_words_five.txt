@@ -1132,7 +1132,6 @@ bigot
 bigul
 bihun
 bijoi
-biker
 bilei
 bilet
 bilit
@@ -1194,7 +1193,6 @@ blege
 blegi
 bleot
 blide
-blimp
 blitz
 bloca
 blond
@@ -1212,7 +1210,6 @@ boaca
 boace
 boala
 boale
-board
 boare
 boari
 boase
@@ -1358,7 +1355,6 @@ bragi
 braha
 brahe
 braie
-brain
 brama
 brame
 brana
@@ -1372,7 +1368,6 @@ brave
 bravi
 bravo
 brazi
-break
 breaz
 brebi
 breii
@@ -1784,7 +1779,6 @@ catam
 catar
 catat
 catau
-catch
 catea
 catei
 catel
@@ -1806,7 +1800,6 @@ caula
 caule
 cauni
 causa
-cause
 cauta
 caute
 cauti
@@ -2080,7 +2073,6 @@ cladi
 claia
 claie
 claii
-claim
 clait
 clama
 clame
@@ -2098,8 +2090,6 @@ clase
 clati
 claun
 clazi
-clean
-cleft
 cleit
 clema
 cleme
@@ -2111,9 +2101,7 @@ clime
 clina
 clinc
 cline
-cling
 clini
-clint
 clipa
 clipe
 clipi
@@ -2131,7 +2119,6 @@ clont
 clota
 clote
 clovn
-clown
 clupa
 clupe
 cluul
@@ -2386,7 +2373,6 @@ creat
 creau
 crede
 credo
-creek
 creer
 creez
 crema
@@ -2424,7 +2410,6 @@ cromo
 cronc
 crosa
 crose
-crown
 cruce
 cruci
 cruda
@@ -2625,7 +2610,6 @@ damna
 damul
 danac
 danai
-dance
 danci
 dandi
 dandy
@@ -2838,7 +2822,6 @@ dihor
 dijma
 dijme
 dilat
-dildo
 dilea
 dilia
 dilie
@@ -2879,7 +2862,6 @@ divei
 divid
 divin
 diviz
-dixie
 doaga
 doage
 doapa
@@ -3010,9 +2992,7 @@ drese
 dresi
 drete
 dreve
-drink
 dripi
-drive
 drobi
 droga
 dront
@@ -4190,11 +4170,9 @@ grave
 gravi
 greai
 gream
-great
 greau
 grece
 greci
-green
 greez
 grefa
 grefe
@@ -4236,7 +4214,6 @@ grobe
 grobi
 grofi
 gromi
-groom
 gropi
 grosi
 grota
@@ -4250,7 +4227,6 @@ grunz
 grupa
 grupe
 guano
-guard
 guasa
 guase
 gubav
@@ -4418,7 +4394,6 @@ hatan
 hatar
 hatas
 hatea
-hater
 hatia
 hatie
 hatii
@@ -4455,7 +4430,6 @@ hazit
 hazna
 hazne
 hazul
-heavy
 hecht
 heder
 hehei
@@ -4569,7 +4543,6 @@ hotim
 hotis
 hotit
 hotul
-house
 hrana
 hrane
 hrani
@@ -5245,7 +5218,6 @@ judet
 jugan
 jugar
 jugul
-juice
 juisa
 jujau
 jujeu
@@ -6302,7 +6274,6 @@ morgi
 moria
 morii
 moroi
-moron
 morsa
 morse
 morti
@@ -6663,7 +6634,6 @@ nizui
 noada
 noade
 nobil
-noble
 nociv
 nodal
 nodos
@@ -6750,7 +6720,6 @@ nurca
 nurci
 nurii
 nursa
-nurse
 nurul
 nutri
 nutui
@@ -7025,7 +6994,6 @@ orbul
 orcan
 orcic
 orcul
-order
 ordia
 ordie
 ordii
@@ -7409,7 +7377,6 @@ penez
 penii
 penin
 penis
-penny
 pensa
 pense
 pente
@@ -7789,7 +7756,6 @@ potol
 potop
 potou
 potul
-pound
 povat
 povod
 povoi
@@ -7827,7 +7793,6 @@ priam
 prian
 priau
 prica
-price
 prici
 prier
 priii
@@ -8194,7 +8159,6 @@ razim
 razna
 razne
 razni
-razor
 razui
 razul
 razus
@@ -8344,7 +8308,6 @@ riful
 rigai
 rigal
 rigan
-right
 rigid
 rigii
 rigla
@@ -8388,7 +8351,6 @@ roaga
 roage
 roasa
 roase
-roast
 roata
 roate
 roaza
@@ -8487,7 +8449,6 @@ rouai
 rouei
 roura
 routa
-route
 rozei
 rozia
 rozie
@@ -9152,7 +9113,6 @@ sivul
 sixta
 sixte
 skate
-skeet
 slaba
 slabe
 slabi
@@ -9160,7 +9120,6 @@ slana
 slane
 slang
 slapi
-slash
 slava
 slave
 slavi
@@ -9170,7 +9129,6 @@ sleia
 sleii
 sleim
 sleit
-slice
 slire
 sliri
 slops
@@ -9189,7 +9147,6 @@ smale
 smalt
 smarc
 smard
-smash
 smead
 smeci
 smede
@@ -9358,7 +9315,6 @@ sotia
 sotie
 sotii
 sotul
-sound
 sovai
 sovan
 sovar
@@ -9411,7 +9367,6 @@ spiti
 splai
 splau
 splin
-split
 spoia
 spoii
 spoim
@@ -9435,7 +9390,6 @@ spuza
 spuze
 spuzi
 stabi
-staff
 staif
 stair
 stalp
@@ -9482,7 +9436,6 @@ sterp
 sters
 stert
 stete
-steve
 steze
 stiai
 stiam
@@ -9517,7 +9470,6 @@ stole
 stopa
 storc
 stors
-story
 straf
 strai
 stras
@@ -9543,7 +9495,6 @@ stupe
 stupi
 sturt
 sturz
-style
 suava
 suave
 suavi
@@ -9588,7 +9539,6 @@ sufle
 sufli
 suflu
 sufoc
-sugar
 sugea
 sugei
 sugel
@@ -11091,7 +11041,6 @@ vilos
 vilul
 vinar
 vinat
-vince
 vinci
 vinde
 vinei

@@ -356,6 +356,7 @@ bizon
 bizui
 blana
 bland
+blaze
 bleah
 blitz
 bloca
@@ -368,7 +369,6 @@ bluze
 boaba
 boabe
 boala
-board
 boase
 boboc
 bocna
@@ -597,7 +597,6 @@ clipi
 clona
 clone
 clovn
-clown
 coaca
 coace
 coada
@@ -621,6 +620,7 @@ colaj
 coleg
 colet
 colon
+color
 colti
 combo
 comet
@@ -834,7 +834,6 @@ drama
 drame
 drege
 drept
-drink
 droga
 druid
 dubei
@@ -1304,7 +1303,6 @@ ineca
 inece
 ineci
 inele
-inert
 infam
 infig
 inger
@@ -1691,7 +1689,6 @@ muzeu
 nadir
 naiba
 naiva
-naive
 naivi
 namol
 nandu
@@ -1955,6 +1952,7 @@ plans
 plasa
 plase
 plata
+plate
 plati
 pleca
 plece
@@ -2022,6 +2020,7 @@ primi
 primo
 prind
 prins
+print
 prinz
 prior
 privi
@@ -2453,6 +2452,7 @@ spera
 spere
 speri
 speta
+spice
 spini
 spion
 spori
@@ -2464,7 +2464,6 @@ spuna
 spune
 spusa
 spuse
-staff
 stalp
 stand
 stang
@@ -2683,6 +2682,7 @@ totem
 totii
 totul
 toxic
+trace
 traci
 trada
 tradu
