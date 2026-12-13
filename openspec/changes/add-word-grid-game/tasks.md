@@ -67,7 +67,7 @@ Each task produces one file (or a tightly related pair) plus its `*.spec.ts`, an
   - the draft appears in the active row and column, while locked cells keep their letter;
   - the flash shows the status and arrows;
   - outside the active slot there is no centre letter;
-  - green cells persist, and their ring is hidden.
+  - green cells persist, and keep the ring they had when they locked.
 - [x] 6.3 Add `game.store.ts` (signals: `status`, `mode`, `draft`, `flash`, `message`; `type`/`back`/`enter`/`switchMode`/`newFree`; the 5 s flash timer). Verify with TestBed and fake timers:
   - the flash clears after 5 s and on the first `type`;
   - an invalid guess sets a message and keeps the lives;

@@ -63,8 +63,11 @@ export function applyGuess(state: GameState, word: string): GuessOutcome {
   const round = state.guesses.length;
   const oldest = round + 1 - RING_MAX;
   const locked = [...state.locked];
-  // marks are in round order, so only a ring whose first mark is too old needs filtering
-  const rings = state.rings.map((r) => (r.length && r[0].round < oldest ? r.filter((m) => m.round >= oldest) : r));
+  // marks are in round order, so only a ring whose first mark is too old needs filtering;
+  // a locked cell gets no new marks, so its ring is kept as it was when it locked
+  const rings = state.rings.map((r, cell) =>
+    state.locked[cell] === null && r.length && r[0].round < oldest ? r.filter((m) => m.round >= oldest) : r,
+  );
   const flashes = new Map<Cell, Feedback>();
   for (const [cell, letter] of targets) {
     const verdict = judge(state.puzzle, cell, letter, word);

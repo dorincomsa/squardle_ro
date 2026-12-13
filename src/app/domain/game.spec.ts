@@ -110,6 +110,16 @@ describe('applyGuess (task 2.5)', () => {
     expect(ring.map((m) => m.letter).join('')).toBe('klmn');
   });
 
+  it('freezes the ring of a locked cell instead of dropping its old marks', () => {
+    let s: GameState = { ...replay(SMALL, ['cabat', 'budai', 'tarot', 'carte']), lives: 100 };
+    const cell = cellOf(0, 3);
+    expect(s.locked[cell]).not.toBeNull();
+    const ring = s.rings[cell];
+    expect(ring.length).toBeGreaterThan(0);
+    for (let i = 0; i < 15; i++) s = applyGuess(s, 'zzzzz').state;
+    expect(s.rings[cell]).toEqual(ring);
+  });
+
   it('caps flash arrow counts by the guess', () => {
     // cell (1,5) 1-based: row abace (a twice), column ecart (a once)
     expect(applyGuess(newGame(FULL), 'zzzza').flashes.get(cellOf(0, 4))).toMatchObject({ rowCount: 1, colCount: 1 });

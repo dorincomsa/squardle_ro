@@ -188,7 +188,7 @@ While a yellow, red or orange cell is flashing, it SHALL show k arrows left and 
 - **THEN** the arrows SHALL disappear, and the letter's ring entry SHALL show only its colour
 
 ### Requirement: Ring of previous letters
-Each unlocked letter cell SHALL show, around its border, a ring of 12 boxes holding the letters previously guessed in that cell, each on its guess's status colour. The nth accepted guess uses box ((n − 1) mod 12) + 1, counted clockwise from the top-left; boxes of guesses that did not reach the cell stay empty. Only the last 12 accepted guesses are shown. Green letters never join the ring, because they lock the cell.
+Each letter cell SHALL show, around its border, a ring of 12 boxes holding the letters previously guessed in that cell, each on its guess's status colour. The nth accepted guess uses box ((n − 1) mod 12) + 1, counted clockwise from the top-left; boxes of guesses that did not reach the cell stay empty. Only the last 12 accepted guesses are shown. Green letters never join the ring, because they lock the cell. A locked cell keeps the ring it had when it locked, for the rest of the game.
 
 #### Scenario: Ring records every miss
 - **WHEN** cell (1,2) received "e" (yellow), then "s" (black), then "e" (yellow) in three guesses
@@ -202,9 +202,9 @@ Each unlocked letter cell SHALL show, around its border, a ring of 12 boxes hold
 - **WHEN** a cell got letters from guesses 1, 2 and 14
 - **THEN** guess 14's letter SHALL appear in box 2, and guesses 1 and 2's letters SHALL no longer be shown
 
-#### Scenario: Locked cell hides its ring
-- **WHEN** a cell turns green
-- **THEN** its ring SHALL no longer be shown
+#### Scenario: Locked cell keeps its ring
+- **WHEN** a cell turns green, and 12 or more guesses follow
+- **THEN** its ring SHALL still show the letters it had when it turned green, in the same boxes
 
 #### Scenario: Ring is restored on reload
 - **WHEN** the player reloads mid-game

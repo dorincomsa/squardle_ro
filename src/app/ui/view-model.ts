@@ -60,11 +60,12 @@ export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<
     const k = draftPos.get(cell);
     const typed = k === undefined ? null : (draft[k] ?? null);
 
-    // locked: stays green; the draft may be written over it (display only)
-    const locked = state.locked[cell];
-    if (locked !== null) return { ...base, blank: false, letter: typed ?? locked, status: 'green', ring: [] };
-
     const ring = state.rings[cell].map(({ letter, status, round }) => ({ letter, status, box: round % RING_MAX }));
+
+    // locked: stays green and keeps its ring; the draft may be written over it (display only)
+    const locked = state.locked[cell];
+    if (locked !== null) return { ...base, blank: false, letter: typed ?? locked, status: 'green', ring };
+
     const shown = { ...base, blank: false, ring };
     if (state.outcome === 'lost') return { ...shown, letter: answerAt(state.puzzle, cell), status: null, revealed: true };
     const f = flash.get(cell);

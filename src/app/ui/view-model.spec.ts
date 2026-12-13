@@ -65,11 +65,13 @@ describe('toBoardView', () => {
     expect(boxes).toEqual([4, 7, 10, 1]);
   });
 
-  it('keeps green cells and hides the ring of a cell that turned green', () => {
+  it('keeps green cells and the ring of a cell that turned green', () => {
     const state = replay(SMALL, ['cabat', 'budai', 'tarot', 'carte']);
-    expect(state.rings[cellOf(0, 3)].length).toBeGreaterThan(0);
+    const ring = state.rings[cellOf(0, 3)];
+    expect(ring.length).toBeGreaterThan(0);
     const v = toBoardView(state, '', none).cells;
-    expect(v[cellOf(0, 3)]).toMatchObject({ letter: 't', status: 'green', ring: [] });
+    expect(v[cellOf(0, 3)]).toMatchObject({ letter: 't', status: 'green' });
+    expect(v[cellOf(0, 3)].ring).toEqual(ring.map((m) => ({ letter: m.letter, status: m.status, box: m.round % 12 })));
   });
 
   it('marks the four blanks of the small layout', () => {

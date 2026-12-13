@@ -147,7 +147,7 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 1. **Reducer, not mutable objects.** `applyGuess` is a pure function. Replay, autosave and undo-free resume all come from it, and tests compare plain objects.
    - Steps, in order:
      1. target cells = the unlocked cells of the active slot's unsolved lines (the diagonal once);
-     2. `judge` each one; lock the greens; push the others into the rings tagged with `round` (the 0-based guess index), then drop marks older than the last 12 rounds; the view puts a mark in box `round mod 12`;
+     2. `judge` each one; lock the greens; push the others into the rings tagged with `round` (the 0-based guess index), then drop marks older than the last 12 rounds, except in locked cells, whose ring is frozen when they lock; the view puts a mark in box `round mod 12`;
      3. recompute `solved`; `gained` = the lines newly solved;
      4. `lives = lives − 1 + gained`;
      5. won if all lines are solved, else lost at 0;
