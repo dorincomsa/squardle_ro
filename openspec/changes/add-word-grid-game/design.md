@@ -36,7 +36,7 @@
 | `infrastructure/` | Port adapters (localStorage, fetch, clock, crypto) | `application/ports` |
 | `ui/` | Angular store, view model, components, Romanian strings | `application`, `domain` types |
 
-The rule is enforced by `tools/check-deps.mjs`, run as `npm run check:arch`, which fails on any import that points the wrong way.
+The rule is enforced by `tools/check-deps.mjs`, run as `npm run check:arch`, which fails on any import that points the wrong way. The top-level `app.ts` and `app.config.ts` are the composition root and may import any layer: `ui/providers.ts` only declares the port tokens and `provideGame(adapters)`, and `app.config.ts` passes in the infrastructure adapters, so `ui` never imports `infrastructure`.
 
 ### File map
 
@@ -67,14 +67,14 @@ src/app/
 │  ├─ local-store.ts    KeyValueStore over localStorage, memory fallback
 │  └─ browser.ts        fetchWords, systemClock, cryptoSeed
 ├─ ui/
-│  ├─ providers.ts      InjectionTokens + provideGame()
-│  ├─ strings.ro.ts     every Romanian string + TITLE placeholder
+│  ├─ providers.ts      port InjectionTokens + provideGame(adapters)
+│  ├─ strings.ro.ts     every Romanian string + TITLE ("Cruscis")
 │  ├─ view-model.ts     pure: (state, draft, flash) → BoardView
 │  ├─ game.store.ts     signals: status, mode, draft, flash, message
 │  └─ components/       board, cell, keyboard, status-bar, mode-tabs,
 │                       result-panel, help-dialog, new-game-dialog, toast
 ├─ app.ts | app.html | app.css   shell: layout + document keydown → store
-└─ app.config.ts                 provideGame()
+└─ app.config.ts                 composition root: provideGame({ LocalStore, fetchWords, systemClock, cryptoSeed })
 tools/check-deps.mjs
 ```
 
@@ -94,7 +94,7 @@ interface GameState {
   lives: number;
   slot: number;                                 // active slot index
   locked: readonly (string | null)[];           // 25
-  rings: readonly (readonly Feedback[])[];      // 25, each ≤ RING_MAX
+  rings: readonly (readonly RingMark[])[];      // 25; RingMark = Feedback & { round }, last RING_MAX guesses only
   solved: readonly boolean[];                   // per line: rows then cols
   guesses: readonly string[];
   outcome: 'playing' | 'won' | 'lost';
@@ -135,23 +135,23 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 | `view-model.ts` | centre letter, background, arrows, ring and highlight for each cell | timers, DI |
 | `Board` | grid placement of 25 `Cell`s | deciding what a cell shows |
 | `Cell` | draws the background, centre letter, arrows (◀▶▲▼ × count) and ring (≤ 12 boxes) | anything stateful |
-| `Keyboard` | keys out; black keys in | listening to the document |
+| `Keyboard` | keys out; key colours in (`keyColors` from the view model: what the rings prove for the active row + column) | listening to the document |
 | `ModeTabs`, `StatusBar`, `ResultPanel`, `Toast` | display + one output each | logic |
 | `HelpDialog`, `NewGameDialog` | native `<dialog>`; `NewGameDialog` picks the layout and confirms abandoning | — |
-| `strings.ro.ts` | all copy, `TITLE` placeholder, storage `PREFIX` | — |
+| `strings.ro.ts` | all copy, `TITLE`, storage `PREFIX` | — |
 
 ## Decisions
 
 1. **Reducer, not mutable objects.** `applyGuess` is a pure function. Replay, autosave and undo-free resume all come from it, and tests compare plain objects.
    - Steps, in order:
      1. target cells = the unlocked cells of the active slot's unsolved lines (the diagonal once);
-     2. `judge` each one; lock the greens; push the others into the rings (capped at 12);
+     2. `judge` each one; lock the greens; push the others into the rings tagged with `round` (the 0-based guess index), then drop marks older than the last 12 rounds; the view puts a mark in box `round mod 12`;
      3. recompute `solved`; `gained` = the lines newly solved;
      4. `lives = lives − 1 + gained`;
      5. won if all lines are solved, else lost at 0;
      6. advance to the next slot with an unsolved line.
    - Validation (shape, dictionary, game over) happens in `GameSession`, so the reducer stays dictionary-free.
-2. **`judge` returns the counts, and the status is derived from them.** `rowCount`/`colCount` = occurrences of the letter in the cell's row/column word (0 if there is none). The status is green if it's the answer; otherwise orange (both counts > 0), yellow (row only), red (column only), white (on the board), black. One function serves the colours, the arrows and the rings, so they cannot disagree.
+2. **`judge` returns the counts, and the status is derived from them.** `rowCount`/`colCount` = occurrences of the letter in the cell's row/column word (0 if there is none), capped at its occurrences in the guess (`judge(p, cell, letter, guess)`; the cap is ≥ 1, so it never changes the status). The status is green if it's the answer; otherwise orange (both counts > 0), yellow (row only), red (column only), white (on the board), black. One function serves the colours, the arrows and the rings, so they cannot disagree.
 3. **Ports isolate I/O.** `KeyValueStore`, `Clock`, `WordSource` and `SeedSource` are interfaces in `application/ports.ts`. Tests pass in-memory fakes, and the browser adapters are each under 30 lines.
 4. **Saves hold the inputs, not the state.** Daily and Weekly save `{ guesses }` under `PREFIX:v1:GEN_VERSION:listHash:mode:periodId`, and loading rebuilds through `replay`. Free saves `{ puzzle, guesses }` under `PREFIX:v1:free`, because its spoiler bans change daily. Stale period keys are deleted on open, and storage errors fall back to memory.
 5. **Search indexes.**
@@ -168,7 +168,7 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
    1. The anchor is fixed as row `fr`, with `fr` in seeded order.
    2. Fill the rows with a trie pointer per column; the next letter must be in `mask[row] & mask[col[k]]` (and equal the anchor's letter on row `fr`).
    3. Reject banned or repeated words.
-   4. The budget is 3,000 completed rows, counted, not timed, so the result is deterministic. Transpose with probability ½.
+   4. The budget is counted in completed rows per attempt, not timed, so the result is deterministic: 1,500 for scheduled Weekly boards, 3,000 for Free boards. There are always 5 attempts: the 5 anchor rows, or 5 restarts without an anchor. Search time is heavy-tailed: one 3,000-row attempt fails about 9% of the time (measured), five fail about 6 in a million. The scheduled budget of 1,500 was chosen by measurement (task 3.7): it cuts the Weekly cost by about 30% while 92.5% of weeks still get their deck word (800 would drop that to 79.6%). Transpose with probability ½.
 8. **Scheduler.**
    - Period numbers: `n` = days since `EPOCH` (a Monday), `w = floor(n/7)`.
    - Deck per mode = a seeded shuffle of all words. Candidates for period n: `deck[n mod N]`, then 39 seeded picks. The first unbanned, placeable candidate becomes the anchor. If none, build with no anchor; as a last resort, drop the bans.
@@ -207,7 +207,7 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 
 ## Open Questions
 
-- The public title: `TITLE`/`PREFIX` in `strings.ro.ts` are placeholders. Claude won't apply "Squardle".
+- ~~The public title~~: decided, "Cruscis" (`TITLE`), storage prefix `cruscis` (`PREFIX`).
 - The `EPOCH` launch Monday: a constant in `application/calendar.ts`.
 - The palette and typography: set during implementation.
 
@@ -217,7 +217,10 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 |---|---|---|
 | Boards with distinct words | 21.9 billion | 4,528,514 |
 | Single random board | p50 0.05 ms, max 2.6 ms | p50 0.16 ms, p99 2.6 ms |
-| Block rebuild, worst case | 4 ms (64 days) | 50 ms (26 weeks) |
+| Opening a period, uncached worst case (implementation, task 3.7) | 37.6 ms (includes its Weekly blocks) | 32.8 ms |
+| Free board, worst of 200 | 0.3 ms | 3.1 ms |
+| Browser, 4× CPU throttle, empty cache (task 7.3): word list received → board shown | 433 ms worst (day 383, 93 boards built) | included (day 363 builds a whole Weekly block: 394 ms) |
+| Same, page start → board (adds bundle + word-list download) | 565 ms worst | — |
 | Most frequent word over 10 years with the chosen rules | `neant` 50× | 17× |
 
 Uniform sampling over boards was rejected: `arama` is in 5.4% of all Weekly boards, while the median word is in 0.1%.

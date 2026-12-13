@@ -91,11 +91,11 @@ Each scheduled mode SHALL have a fixed, seeded ordering of the whole word list (
 - **THEN** the next candidate SHALL be tried, and the period SHALL still get a puzzle
 
 ### Requirement: No-repeat window
-Periods SHALL be grouped into fixed blocks counted from the launch date: 64 days for Daily, 26 weeks for Weekly. Within a block, a word SHALL NOT be an answer in two Daily puzzles less than 60 days apart, nor in two Weekly puzzles. History SHALL NOT carry over between blocks.
+Periods SHALL be grouped into fixed blocks counted from the launch date: 64 days for Daily, 26 weeks for Weekly. Within a block, a word SHALL NOT be an answer in two Daily puzzles 60 or fewer days apart, nor in two Weekly puzzles. History SHALL NOT carry over between blocks.
 
 #### Scenario: Daily repeat blocked
 - **WHEN** "carte" is an answer on day 10 of a Daily block
-- **THEN** it SHALL NOT be an answer on days 11–69 of that block
+- **THEN** it SHALL NOT be an answer on days 11–70 of that block
 
 #### Scenario: Weekly repeat blocked, including the transpose
 - **WHEN** a Weekly puzzle has been used

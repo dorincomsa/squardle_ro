@@ -119,7 +119,7 @@ A cell with no column or row word (Daily) checks only the line it has.
 - **THEN** that cell SHALL get exactly one status, even though both of the slot's words pass through it
 
 ### Requirement: Locked letters
-A green letter SHALL lock its cell. A locked cell shows its letter permanently and counts toward every word that passes through it, including the crossing word. Later guesses SHALL NOT change a locked cell.
+A green letter SHALL lock its cell. A locked cell keeps its answer and its green background for the rest of the game, and counts toward every word that passes through it, including the crossing word. Later guesses SHALL NOT change a locked cell; the draft may be shown over it while typing (see "Cell centre letter"), but that is display only.
 
 #### Scenario: Lock carries over to the crossing word
 - **WHEN** on a Daily board a guess for row 1 locks cell (1,3)
@@ -130,15 +130,24 @@ A green letter SHALL lock its cell. A locked cell shows its letter permanently a
 - **THEN** the board SHALL keep the locked letter
 
 ### Requirement: Cell centre letter
-Each letter cell SHALL have a large centre letter. A locked cell SHALL show its answer there permanently, on a green background. While the player types, the active slot's unlocked cells SHALL show the draft letters. Unlocked cells outside the active slot SHALL show no centre letter.
+Each letter cell SHALL have a large centre letter. A locked cell SHALL show its answer there on a green background. While the player types, every cell of the word(s) the guess will be written to SHALL show the draft letters, locked cells included: a locked cell keeps its green background and shows its answer again as soon as the draft no longer covers it. Unlocked cells outside the active slot SHALL show no centre letter.
 
 #### Scenario: Draft shown in the active row and column
 - **WHEN** the player has typed "car" with slot 1 active
-- **THEN** "c", "a", "r" SHALL appear as centre letters in cells 1–3 of row 1 and of column 1, except that locked cells keep showing their own letter
+- **THEN** "c", "a", "r" SHALL appear as centre letters in cells 1–3 of row 1 and of column 1
+
+#### Scenario: Draft shown over a locked letter
+- **WHEN** cell (1,2) is locked as "a", slot 1 is active, and the player types "co"
+- **THEN** cell (1,2) SHALL show "o" on its green background; after Backspace leaves "c", it SHALL show "a" again
+- **AND** submitting the guess SHALL NOT change the cell's letter or lock
+
+#### Scenario: Solved word is not overwritten
+- **WHEN** row 3 is complete, column 3 is not, slot 3 is active, and the player types
+- **THEN** the draft SHALL appear in column 3 only, and row 3 SHALL keep showing its letters
 
 #### Scenario: Locked letter persists
 - **WHEN** a cell turns green
-- **THEN** it SHALL keep its letter and green background for the rest of the game
+- **THEN** it SHALL keep its green background for the rest of the game, and show its letter whenever the draft does not cover it
 
 ### Requirement: Status flash after a guess
 After an accepted guess, each cell that received a letter and is not green SHALL show the letter in its centre on its status colour. This lasts 5 seconds, or until the player types the first letter of the next guess, whichever comes first. The cell then returns to its neutral look.
@@ -152,7 +161,7 @@ After an accepted guess, each cell that received a letter and is not green SHALL
 - **THEN** every flash SHALL end immediately
 
 ### Requirement: Direction arrows on a flashing cell
-While a yellow, red or orange cell is flashing, it SHALL show arrows next to its centre letter. Let k be the number of times the letter occurs in the cell's row word. The cell shows k arrows pointing left and k pointing right, whichever side the letters are on. Likewise, m occurrences in the column word give m arrows up and m down. All occurrences count, including already-locked ones. Green, white and black cells show no arrows.
+While a yellow, red or orange cell is flashing, it SHALL show k arrows left and k right, and m arrows up and m down, whichever side the letters are on. k is the number of times the letter occurs in the cell's row word and m in its column word (locked occurrences included), each capped at the letter's count in the guess. Green, white and black cells show no arrows.
 
 #### Scenario: Yellow shows sideways arrows
 - **WHEN** a cell flashes yellow for "e", and its row word contains one "e"
@@ -163,8 +172,12 @@ While a yellow, red or orange cell is flashing, it SHALL show arrows next to its
 - **THEN** it SHALL show 1 up and 1 down arrow, and no sideways arrows
 
 #### Scenario: Orange with a double letter in the row
-- **WHEN** a cell flashes orange for "a", its row word contains "a" twice, and its column word contains "a" once
+- **WHEN** a cell flashes orange for "a", its row word contains "a" twice, its column word contains "a" once, and the guess contains "a" at least twice
 - **THEN** it SHALL show 2 left, 2 right, 1 up and 1 down arrow
+
+#### Scenario: Arrows capped by the guess
+- **WHEN** the row word is "acasa" (three "a") and the guess "scara" (two "a") makes a cell of that row flash yellow for "a"
+- **THEN** it SHALL show 2 left and 2 right arrows, not 3
 
 #### Scenario: Count includes found letters
 - **WHEN** a cell flashes yellow for "c", and the row word's only "c" is already locked green elsewhere in the row
@@ -175,15 +188,19 @@ While a yellow, red or orange cell is flashing, it SHALL show arrows next to its
 - **THEN** the arrows SHALL disappear, and the letter's ring entry SHALL show only its colour
 
 ### Requirement: Ring of previous letters
-Each unlocked letter cell SHALL show, around its border, a ring of the letters previously guessed in that cell. Each letter sits in a small box with that guess's status colour, in the order guessed, repeats included. The ring SHALL show the 12 most recent entries; older ones drop off. A letter joins the ring when its guess is accepted. Green letters never join the ring, because they lock the cell.
+Each unlocked letter cell SHALL show, around its border, a ring of 12 boxes holding the letters previously guessed in that cell, each on its guess's status colour. The nth accepted guess uses box ((n − 1) mod 12) + 1, counted clockwise from the top-left; boxes of guesses that did not reach the cell stay empty. Only the last 12 accepted guesses are shown. Green letters never join the ring, because they lock the cell.
 
 #### Scenario: Ring records every miss
 - **WHEN** cell (1,2) received "e" (yellow), then "s" (black), then "e" (yellow) in three guesses
-- **THEN** its ring SHALL show e, s, e in that order, on yellow, black and yellow boxes
+- **THEN** its ring SHALL show e, s, e on yellow, black and yellow boxes, each in the box of its guess number
 
-#### Scenario: Ring is capped
-- **WHEN** a cell has received 13 non-green letters
-- **THEN** its ring SHALL show only the 12 most recent
+#### Scenario: Box follows the guess number
+- **WHEN** on a Daily board the 2nd guess (slot 2) puts a non-green letter into cell (2,3), which only column 3 passes through
+- **THEN** that letter SHALL appear in box 2 of the cell's ring, and box 1 SHALL be empty
+
+#### Scenario: Ring wraps after 12 guesses
+- **WHEN** a cell got letters from guesses 1, 2 and 14
+- **THEN** guess 14's letter SHALL appear in box 2, and guesses 1 and 2's letters SHALL no longer be shown
 
 #### Scenario: Locked cell hides its ring
 - **WHEN** a cell turns green
@@ -192,6 +209,25 @@ Each unlocked letter cell SHALL show, around its border, a ring of the letters p
 #### Scenario: Ring is restored on reload
 - **WHEN** the player reloads mid-game
 - **THEN** every cell's ring SHALL be the same as before the reload
+
+### Requirement: Keyboard colours for the active slot
+The on-screen keyboard SHALL colour each letter key by what the rings prove for the active slot's row word R and column word C: orange if in both, yellow if in R, red if in C, white if in neither, black if on no answer (from any ring). A cell of R proves "in R" with a yellow or orange entry and "not in R" with any other; a cell of C proves "in C" with red or orange. Unproven keys stay neutral.
+
+#### Scenario: Yellow key from the active row
+- **WHEN** slot 1 is active and a cell of row 1 has "e" as yellow in its ring
+- **THEN** the "e" key SHALL be yellow
+
+#### Scenario: Orange from two cells
+- **WHEN** a cell of the active row has "e" as yellow and a cell of the active column has "e" as red
+- **THEN** the "e" key SHALL be orange
+
+#### Scenario: Keys follow the active slot
+- **WHEN** the active slot changes to one whose cells have no ring entry for "e"
+- **THEN** the "e" key SHALL be neutral, unless "e" is known to be on no answer, in which case it SHALL stay black
+
+#### Scenario: White key
+- **WHEN** a cell of the active row has "o" as red and a cell of the active column has "o" as yellow
+- **THEN** the "o" key SHALL be white
 
 ### Requirement: Word completion
 A word SHALL become complete when all 5 of its cells are locked, whether those locks came from guesses on that word, from crossing words, or both. A completed word SHALL be shown as solved.
@@ -205,7 +241,7 @@ A word SHALL become complete when all 5 of its cells are locked, whether those l
 - **THEN** column 4 SHALL become complete during that guess
 
 ### Requirement: Lives
-A game SHALL start with 10 lives, shown at all times. Each accepted guess SHALL cost 1 life and give back 1 life for every word that became complete during that guess. Lives have no upper limit. Cost and refund are settled together before the game checks for a win or loss.
+A game SHALL start with 10 lives, shown at all times in large type to the right of the board, level with its last row. Each accepted guess SHALL cost 1 life and give back 1 life for every word that became complete during that guess. Lives have no upper limit. Cost and refund are settled together before the game checks for a win or loss.
 
 #### Scenario: Plain miss
 - **WHEN** the player has 10 lives and an accepted guess completes no word

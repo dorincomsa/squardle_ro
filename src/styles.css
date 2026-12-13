@@ -1,1 +1,66 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global tokens: six statuses (light + dark), cell size, shared status classes. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2;
+  --fg: #1d1d1f;
+  --muted: #6b6b70;
+  --surface: #ffffff;
+  --line: #c9c8c4;
+  --accent: #3b6fd8;
+  --blank: transparent;
+
+  --green: #3a9d4a;
+  --orange: #e8841a;
+  --yellow: #e9c62b;
+  --red: #d8443a;
+  --white: #ffffff;
+  --black: #2b2b2e;
+  --on-green: #ffffff;
+  --on-orange: #1d1d1f;
+  --on-yellow: #1d1d1f;
+  --on-red: #ffffff;
+  --on-white: #1d1d1f;
+  --on-black: #ffffff;
+  --box-border: #8a8986;
+
+  /* one board cell: 5 cells + the lives column + gaps fit a 360 px screen; caps at 84 px */
+  --gap: 4px;
+  --pad: 8px;
+  --lives-w: 38px;
+  --cell: min(84px, calc((100vw - 2 * var(--pad) - 5 * var(--gap) - var(--lives-w)) / 5));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161618;
+    --fg: #ececee;
+    --muted: #9a9aa0;
+    --surface: #222226;
+    --line: #3b3b40;
+    --accent: #7aa2ff;
+    --white: #f2f2f2;
+    --black: #0c0c0d;
+    --box-border: #77777d;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+button { font: inherit; color: inherit; }
+
+/* status classes: set --st-bg/--st-fg (components paint with them) and apply them directly;
+   white and black always get a visible border */
+.st-green { --st-bg: var(--green); --st-fg: var(--on-green); }
+.st-orange { --st-bg: var(--orange); --st-fg: var(--on-orange); }
+.st-yellow { --st-bg: var(--yellow); --st-fg: var(--on-yellow); }
+.st-red { --st-bg: var(--red); --st-fg: var(--on-red); }
+.st-white { --st-bg: var(--white); --st-fg: var(--on-white); border: 1px solid var(--box-border); }
+.st-black { --st-bg: var(--black); --st-fg: var(--on-black); border: 1px solid var(--box-border); }
+.st-green, .st-orange, .st-yellow, .st-red, .st-white, .st-black { background: var(--st-bg); color: var(--st-fg); }

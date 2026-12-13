@@ -1,11 +1,81 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import type { Mode } from './domain/rules';
+import { BoardComponent } from './ui/components/board/board';
+import { HelpDialogComponent } from './ui/components/help-dialog/help-dialog';
+import { type Key, KeyboardComponent } from './ui/components/keyboard/keyboard';
+import { ModeTabsComponent } from './ui/components/mode-tabs/mode-tabs';
+import { NewGameDialogComponent } from './ui/components/new-game-dialog/new-game-dialog';
+import { ResultPanelComponent } from './ui/components/result-panel/result-panel';
+import { type StatusAction, StatusBarComponent } from './ui/components/status-bar/status-bar';
+import { ToastComponent } from './ui/components/toast/toast';
+import { GameStore } from './ui/game.store';
+import { S, TITLE } from './ui/strings.ro';
 
+/** Shell: lays out the screen and routes keys and component outputs to the store. */
 @Component({
-  imports: [],
   selector: 'app-root',
-  styleUrl: './app.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    BoardComponent, HelpDialogComponent, KeyboardComponent, ModeTabsComponent,
+    NewGameDialogComponent, ResultPanelComponent, StatusBarComponent, ToastComponent,
+  ],
+  host: { '(document:keydown)': 'onKeydown($event)' },
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class App {
-  protected readonly title = signal('squordle-ro');
+  protected readonly store = inject(GameStore);
+  protected readonly s = S;
+  protected readonly title = TITLE;
+  private readonly help = viewChild.required(HelpDialogComponent);
+  private readonly newGame = viewChild.required(NewGameDialogComponent);
+
+  protected readonly label = computed(() => {
+    const game = this.store.game();
+    return game ? S.period(this.store.mode(), this.store.periodId(), game.puzzle.layout) : '';
+  });
+  protected readonly toast = computed(() => {
+    const reason = this.store.message();
+    return reason && S.reject[reason];
+  });
+  protected readonly freeUnfinished = computed(() => this.store.mode() === 'free' && this.store.playing());
+
+  constructor() {
+    inject(Title).setTitle(TITLE);
+    void this.store.init();
+  }
+
+  protected onKeydown(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      this.store.enter();
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      this.store.back();
+    } else if (e.key.length === 1) {
+      this.store.type(e.key);
+    }
+  }
+
+  protected onKey(key: Key): void {
+    if (key === 'enter') this.store.enter();
+    else if (key === 'back') this.store.back();
+    else this.store.type(key);
+  }
+
+  protected onMode(mode: Mode): void {
+    this.store.switchMode(mode);
+    if (mode === 'free' && !this.store.game()) this.newGame().open();
+  }
+
+  protected onAction(action: StatusAction): void {
+    if (action === 'help') this.help().open();
+    else this.newGame().open();
+  }
+
+  protected openNewGame(): void {
+    this.newGame().open();
+  }
 }
