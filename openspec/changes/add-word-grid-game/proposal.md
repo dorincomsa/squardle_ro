@@ -30,7 +30,7 @@ The repo used to hold a single-file Romanian word-grid game ("Careu") built from
 - Add the life economy: start with 10 lives, each valid guess costs 1, and each word completed by that guess gives 1 back, with no upper limit. The game is won when every word is complete and lost at 0 lives.
 - Add Daily and Weekly modes, with periods following the player's local midnight (weeks start Monday). Each mode is playable once per period, saves progress in the browser, restores it on reload, and shows an end-of-game result.
 - Add a Free mode: unlimited random boards in the small or full layout, chosen per game. Free boards avoid today's Daily and this week's Weekly answers. One Free game exists at a time and resumes on reload. Free boards are not shareable.
-- Write the UI in Romanian. The game is called "Cruscis".
+- Write the UI in Romanian. The game is called "Crucis".
 
 ## Capabilities
 

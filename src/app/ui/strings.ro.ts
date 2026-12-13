@@ -3,9 +3,9 @@ import type { RejectReason } from '../application/game-session';
 import type { Layout, Mode, Status } from '../domain/rules';
 
 /** The game's name. */
-export const TITLE = 'Cruscis';
+export const TITLE = 'Crucis';
 /** localStorage key prefix; changing it orphans existing saves. */
-export const PREFIX = 'cruscis';
+export const PREFIX = 'crucis';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

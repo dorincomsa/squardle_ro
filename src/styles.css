@@ -30,6 +30,11 @@
   --cell: min(84px, calc((100vw - 2 * var(--pad) - 5 * var(--gap) - var(--lives-w)) / 5));
 }
 
+/* wide screens: cells are at their 84 px cap, so the lives column can grow to fit "10"+ */
+@media (min-width: 600px) {
+  :root { --lives-w: 56px; }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #161618;

@@ -68,7 +68,7 @@ src/app/
 │  └─ browser.ts        fetchWords, systemClock, cryptoSeed
 ├─ ui/
 │  ├─ providers.ts      port InjectionTokens + provideGame(adapters)
-│  ├─ strings.ro.ts     every Romanian string + TITLE ("Cruscis")
+│  ├─ strings.ro.ts     every Romanian string + TITLE ("Crucis")
 │  ├─ view-model.ts     pure: (state, draft, flash) → BoardView
 │  ├─ game.store.ts     signals: status, mode, draft, flash, message
 │  └─ components/       board, cell, keyboard, status-bar, mode-tabs,
@@ -207,7 +207,7 @@ interface GuessOutcome { state: GameState; flashes: ReadonlyMap<Cell, Feedback> 
 
 ## Open Questions
 
-- ~~The public title~~: decided, "Cruscis" (`TITLE`), storage prefix `cruscis` (`PREFIX`).
+- ~~The public title~~: decided, "Crucis" (`TITLE`), storage prefix `crucis` (`PREFIX`).
 - The `EPOCH` launch Monday: a constant in `application/calendar.ts`.
 - The palette and typography: set during implementation.
 
