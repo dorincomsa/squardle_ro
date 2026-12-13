@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Careu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a crossword-magazine grid (black squares, hairline rules, numbered lines) is the hero;
+   letters found-but-not-placed sit in the margins like clues; keyboard below, guess log beside it on wide screens. */
+:root {
+  --paper: #ECF0F4; --panel: #F8FAFC; --ink: #141C27; --muted: #586474; --rule: #C1CBD7;
+  --tile: #FFFFFF; --block: #141C27; --sel: #D9E3FB; --accent: #2A51D1;
+  --ok: #2C8754; --on-ok: #FFFFFF; --in: #E3A019; --on-in: #241800;
+  --out: #8C96A3; --on-out: #FFFFFF; --key: #DAE1E9;
+  --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t: clamp(42px, 12.5vw, 62px);   /* tile size */
+  --g: 1px;                          /* grid rule */
+  --c: calc(var(--t) * .32);         /* margin chip size */
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0F141B; --panel: #161D27; --ink: #E4EAF1; --muted: #8D9AAB; --rule: #2A3543;
+  --tile: #1B2430; --block: #03060A; --sel: #233459; --accent: #7F9CFF;
+  --ok: #2E9360; --on-ok: #FFFFFF; --in: #D89C22; --on-in: #1D1300;
+  --out: #3A4553; --on-out: #C8D0DA; --key: #29333F; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #0F141B; --panel: #161D27; --ink: #E4EAF1; --muted: #8D9AAB; --rule: #2A3543;
+  --tile: #1B2430; --block: #03060A; --sel: #233459; --accent: #7F9CFF;
+  --ok: #2E9360; --on-ok: #FFFFFF; --in: #D89C22; --on-in: #1D1300;
+  --out: #3A4553; --on-out: #C8D0DA; --key: #29333F; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 15px/1.45 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 32px;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+.top { max-width: 980px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: end;
+  justify-content: space-between; gap: 10px 20px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.brand h1 { font: 800 2.3rem/1 var(--display); letter-spacing: -.03em; margin: 0; }
+.brand p { margin: 6px 0 0; color: var(--muted); font-size: .78rem; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font-weight: 600; font-size: .9rem; padding: 8px 13px; border-radius: 7px;
+  border: 1.5px solid var(--ink); background: transparent; cursor: pointer; }
+.btn:hover { background: var(--sel); }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn.primary:hover { opacity: .88; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* play area */
+.play { max-width: 980px; margin: 20px auto 0; display: grid; gap: 18px; justify-items: center; }
+.left { display: grid; gap: 16px; justify-items: center; width: 100%; min-width: 0; }
+@media (min-width: 860px) {
+  .play { grid-template-columns: minmax(0, 1fr) 310px; align-items: start; }
+  .log-panel { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+}
+
+/* board */
+.board { display: grid; column-gap: 8px; row-gap: 6px;
+  grid-template-columns: 16px calc(var(--t) * 5 + var(--g) * 4) calc(var(--c) * 2 + 12px);
+  grid-template-rows: 16px calc(var(--t) * 5 + var(--g) * 4) auto; }
+.lbl-top, .bslots { grid-column: 2; display: grid; grid-template-columns: repeat(5, var(--t)); column-gap: var(--g); }
+.lbl-left, .rslots { grid-row: 2; display: grid; grid-template-rows: repeat(5, var(--t)); row-gap: var(--g); }
+.lbl-top { grid-row: 1; } .lbl-left { grid-column: 1; } .rslots { grid-column: 3; } .bslots { grid-row: 3; }
+.lbl { display: grid; place-items: center; font: 700 .72rem/1 var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.lbl.on { color: var(--accent); }
+.grid { grid-column: 2; grid-row: 2; display: grid; background: var(--rule);
+  grid-template-columns: repeat(5, var(--t)); grid-template-rows: repeat(5, var(--t)); gap: var(--g);
+  outline: 3px solid var(--ink); }
+.tile { border: 0; margin: 0; padding: 0; background: var(--tile); position: relative; cursor: pointer;
+  display: grid; place-items: center; font: 800 calc(var(--t) * .5)/1 var(--display); text-transform: uppercase;
+  transition: background-color .15s; }
+.tile.sel { background: var(--sel); }
+.tile.ok { background: var(--ok); color: var(--on-ok); cursor: default; }
+.tile.ok.sel { box-shadow: inset 0 0 0 3px var(--sel); }
+.tile.miss { color: var(--muted); font-weight: 600; }
+.tile.caret::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: 13%; height: 3px;
+  border-radius: 2px; background: var(--accent); animation: blink 1.1s steps(1) infinite; }
+.tile.pop { animation: pop .38s ease-out; }
+.tile.shake { animation: shake .3s; }
+.block { background: var(--block); }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.slot { border: 0; background: none; padding: 3px; border-radius: 6px; cursor: pointer;
+  display: flex; flex-wrap: wrap; gap: 3px; align-content: center; }
+.slot:empty::before { content: ""; }
+  .slot { cursor: default; }
+.rslots .slot { justify-content: flex-start; }
+.bslots .slot { justify-content: center; align-content: flex-start; min-height: calc(var(--c) + 8px); }
+.slot.on { background: var(--sel); }
+.slot.done { cursor: default; color: var(--ok); font: 800 1rem/1 var(--display); }
+.rslots .slot.done { justify-content: flex-start; padding-left: 6px; }
+.chip { width: var(--c); height: var(--c); display: grid; place-items: center; border-radius: 3px;
+  background: var(--in); color: var(--on-in); font: 800 calc(var(--c) * .62)/1 var(--display); text-transform: uppercase; }
+.gap { pointer-events: none; }
+
+/* status */
+.status { width: 100%; max-width: 500px; display: flex; flex-wrap: wrap; gap: 6px 16px;
+  align-items: center; justify-content: space-between; font-size: .9rem; }
+.status b { font-variant-numeric: tabular-nums; }
+.pips { display: flex; gap: 3px; flex-wrap: wrap; }
+.pip { width: 7px; height: 14px; border-radius: 2px; background: var(--ink); }
+.pip.used { background: var(--rule); }
+.legend { width: 100%; max-width: 500px; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .8rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw.ok { background: var(--ok); } .sw.in { background: var(--in); } .sw.out { background: var(--out); }
+.sw.dot { border-radius: 50%; width: 9px; height: 9px; background: var(--accent); }
+
+.result { width: 100%; max-width: 500px; border: 2px solid var(--ink); border-radius: 10px; padding: 14px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: var(--panel); }
+.result h2 { font: 800 1.3rem/1.1 var(--display); margin: 0; }
+.result p { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+
+/* keyboard */
+.kbd { width: 100%; max-width: 500px; display: grid; gap: 6px; user-select: none; }
+.krow { display: flex; gap: 5px; }
+.key { flex: 1 1 0; min-width: 0; height: 52px; border: 0; border-radius: 6px; background: var(--key);
+  font: 700 1rem/1 var(--body); text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
+.key:active { transform: translateY(1px); }
+.key.wide { flex: 1.6 1 0; font-size: .78rem; letter-spacing: .02em; }
+.krow .half { flex: .5 1 0; }
+.key.k-ok { background: var(--ok); color: var(--on-ok); }
+.key.k-in { background: var(--in); color: var(--on-in); }
+.key.k-out { background: var(--out); color: var(--on-out); }
+
+/* guess log */
+.log-panel { width: 100%; max-width: 500px; background: var(--panel); border: 1.5px solid var(--rule);
+  border-radius: 10px; padding: 14px 16px 16px; min-width: 0; }
+.log-panel .eyebrow { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.log-panel h2 { font: 800 1.35rem/1.1 var(--display); margin: 2px 0 10px; text-wrap: balance; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.log li { display: flex; align-items: center; gap: 5px; }
+.log .n { width: 1.8em; margin-right: 4px; color: var(--muted); font-size: .78rem; text-align: right; font-variant-numeric: tabular-nums; }
+.mini { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 4px; position: relative;
+  font: 800 1rem/1 var(--display); text-transform: uppercase; }
+.mini.ok { background: var(--ok); color: var(--on-ok); }
+.mini.in { background: var(--in); color: var(--on-in); }
+.mini.out { background: var(--out); color: var(--on-out); }
+.mini .dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--panel); }
+.log-panel section { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--rule); }
+.log-panel h3 { font: 700 .95rem/1.2 var(--display); margin: 0 0 8px; color: var(--muted); }
+.log-panel h3.act { color: var(--accent); }
+.ok-txt { color: var(--ok); letter-spacing: .06em; }
+.empty { color: var(--muted); font-size: .88rem; margin: 0; }
+.excl { margin: 12px 0 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.excl b { color: var(--ink); letter-spacing: .12em; text-transform: uppercase; font-family: var(--display); }
+
+/* toast + help */
+.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 18px); transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: .9rem;
+  z-index: 30; max-width: calc(100% - 32px); text-align: center; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet { background: var(--panel); border-radius: 12px; max-width: 540px; width: 100%; max-height: 100%; overflow: auto; padding: 20px 22px; }
+.sheet h2 { font: 800 1.6rem/1.1 var(--display); margin: 0 0 10px; }
+.sheet ul { padding-left: 1.1em; margin: 0 0 14px; display: grid; gap: 8px; }
+.sheet .row { display: flex; justify-content: flex-end; }
+.sheet .k { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="brand">
+    <h1>Careu</h1>
+    <p id="subtitle">Careul zilei</p>
+  </div>
+  <nav>
+    <button class="btn" id="btnDaily" type="button">Careul zilei</button>
+    <button class="btn" id="btnNew" type="button">Careu nou</button>
+    <button class="btn" id="btnHelp" type="button">Cum se joacă</button>
+  </nav>
+</header>
+
+<main class="play">
+  <div class="left">
+    <div class="board" id="board">
+      <div class="lbl-top" id="lblTop"></div>
+      <div class="lbl-left" id="lblLeft"></div>
+      <div class="grid" id="grid" role="grid" aria-label="Careu 5 pe 5"></div>
+      <div class="rslots" id="rslots"></div>
+      <div class="bslots" id="bslots"></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="result" id="result" hidden></div>
+    <div class="kbd" id="kbd"></div>
+    <div class="legend">
+      <span><i class="sw ok"></i>la locul ei</span>
+      <span><i class="sw in"></i>în cuvânt, alt loc</span>
+      <span><i class="sw out"></i>nu e în cuvânt</span>
+      <span><i class="sw dot"></i>e în cuvântul care se încrucișează</span>
+    </div>
+  </div>
+  <aside class="log-panel" id="log" aria-live="polite"></aside>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="overlay" id="help" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Cum se joacă</h2>
+    <ul>
+      <li>Careul are 6 cuvinte de 5 litere: 3 orizontale și 3 verticale. Ele se încrucișează în 9 pătrățele.</li>
+      <li>La fiecare rundă scrii o pereche: <b>Orizontal N</b> și <b>Vertical N</b>, care au în comun pătrățelul de pe diagonală. Perechile vin pe rând: 1, 2, 3, apoi iar 1. Perechile rezolvate se sar.</li>
+      <li>Literele se scriu întâi pe rând, de la stânga la dreapta, apoi pe coloană, de sus în jos. Apasă pe un pătrățel ca să mergi la el. Apasă <b>Enter</b> când ambele cuvinte sunt complete.</li>
+      <li>Literele verzi rămân pe tablă și se completează singure și în cuvintele care se încrucișează.</li>
+      <li><i class="sw in k"></i>Literele galbene sunt în cuvânt, dar în alt loc. Le găsești lângă rând sau sub coloană până când le pui la locul lor.</li>
+      <li><i class="sw dot k"></i>Pe pătrățelele de intersecție primești un indiciu în plus: punctul albastru arată că litera apare în cuvântul care trece prin acel pătrățel.</li>
+      <li>Ai 10 vieți. Fiecare rundă costă o viață, iar fiecare cuvânt rezolvat îți dă una înapoi (maximum 10). Scrie fără diacritice: ă, â → a, î → i, ș → s, ț → t.</li>
+    </ul>
+    <div class="row"><button class="btn primary" id="btnHelpClose" type="button">Am înțeles</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const WORDS_RAW = "abace abate abces abiia abile abili aboli abona abund aburi abuza acaju acana acant accea acces acciz aceea aceia acela acele acera acerb acere acero acest achii achiu acide acira aciua aciui acizi acnee acolo acont acord acrea acrit acriu activ actor acuma acuza adaos adaug adaus adept adera adese adiai adiam adiat adiau adiem adins admis adnat adopt adora adore adori adorm adres aduce aduct adula adult aduna adunc aduni aduse aerai aeraj aeram aerat aerob aeros afect afgan afina afini afipt aflat aflux aftor aftos afuma afume afund agale agasa agent agest agita agite agnat agora agore agrar agrea agrul agura agust aguti aicea aiest aieve ainde aiori aiura aiure aiuri ajuna ajung ajuns ajuta alace alaun albea albei albel albie albii albit albiu albui albul album alcam alcan alcov aldan aldin aldol alean alega alege alene alerg alert algid algie aliaj alias aliat alibi alice alina aline alini alint alior alipi almee alnic aloca alpic alpin altar altei altoi altor altui altul aluat alumn alung alvin amant amara ambar ambii ament amiaz amica amice amici amiez amino amnar amorf amper amplu amurg amuza amuze amuzi amvon anale ancie andin anexa angli angor angro anima anime animi anina anini anion anost antal antet antic antum anual anuar anula anule anume anvon aoace aoleo aoleu aolio aorea apalt apare apari apela apele apere aperi apiol aplec aplit apnee aprig april aprob aprod apter apuca apune apust araci arama arapi arare arase arate arbor arbur arbuz arcan arcar arcat arcos arcui arcul ardea ardei ardem areal areci areic arest arete argat argea argon argou argus arhon arian arici arini aripi armai armam arman armar armat armei armez armie armos aroga aroma aromi arsen artic artos arunc arzoi asalt asana ascet aseca asiat aslam aspic aspir aspri aspru astea aster astme astru astup asuda asuma asura ataca atare atent atica ating atins atlas atlaz atlet atomi atras atriu attic auace audia audio audit augit augur auleu aulic auliu aurar aurea aurel aurit auriu auros autor auzit avans aveai aveam aveau avere averi avers aviar avion aviso aviva aviza avizo avort avram avuse axial axion azard azere azeri azoic aztec azura babac baban babau babei baboi babon bacal bacil bacon badog bagaj bahic bahne baier balan balei balet balic balon balot balsa balta balto banal banan banat banca banco banda bande bando banii banjo bantu banul barai baraj baram barat barba barbo barej barem baric barie baril barim barit bariu bariz baroc baroi baron baros barot barou barza barzo basca basco baset basin basma basta bataj batal batat batav batel batem batic batiu batoc batog baton bazal bazam bazar bazat bazea bazic bazin beata becar becer befel belea belge belim belit bemol benga benic benzi berar beret beril berze betel beton bezea biban biber bibic bicla bideu bidon biete bifat bifid bigam bigot biker bilet bilit biman binar binom bipac bipal biped birar birin birje birou birui biter bitum bivol bizam bizar bizon bizui blama blana blanc bleah bleav bleot blimp bloca blond blues bluff blugi bluza bluzo boace boala board boare bober boboc bobot bobul bocal bocce bocet bocit bogat bogaz boiai boier boire boise bojoc bojog boldi bolid bolte bolti bomba bombe bombo bonom bonus boram borat borax bordo boric borit borna borta borte borus bosaj bosma botar botei botez botos bouar boule bovid bovin boxer bozie brace brand brava bravo brazi breaz brebi brice brici broda bronz bruia bruie bruma bruna brune bruni brusc bruto buboi bubon bubos bubui bucal bucea buche bucin bucla bucur budai bufal bufet bufeu bufne bufon buged buget buhai buhav buhos buhur buici bujdi bujie bujor bulan bulet bulin buluc bunar bunel bunic burai buram burat buric buriu burta busta butan butar butic butie butoi buton butuc butur buzat buzna buzoi cabat cabaz cabla cablu cabra cacao cacom cacum cadet cadiu cadou cadra cadru caduc cafas cafea cafri cafru cafti caiac caier caiet caise calce calci calde calea calem caleo calic calif calin calma calos calul calup calzi camee campa canaf canal canar canat canci canea cange canid canin canoe canon canto canun capac capan caper capia capra capre capro capsa capse capta capul carab carar caras carat caret careu carib caric carie cariu carne carou carst carta carte carto carub casap casat casei casma casna catar catod caute cauza cauze cavaf caval cavas cavaz cavga cavou cazac cazan cazat cazma cazna cazon cazul ceair ceala ceapa ceara ceata ceaun cecal cecen cecum cedam cedat cedez cedru celar celed cello celom cenac cenur cepar cepoi cerar cerat cerbi cerca cerce cerci cerea cerem cerii cerit ceriu cerne cerni ceroi ceros certa certe cerui cerut cesiu cesti ceter cetie cetin cetit ceuca cezar cheag chear cheia cheie cheio cheli chema cheme chera chiag chiar chibz chili chior chiot chips chist chiti chiui chiup cicar ciclu cicni cidru cifra cifru cilic cimen cinam cinat cince cinci cinei cinel cinge cingi cinic cinse ciobi ciont ciori cipic cirac circa cirip cirus citat citea citii citim citit citor ciuda ciudi ciuin ciung ciuni ciunt ciupi ciura civic civil civit cizme claca claie clama clapc clara clare clari clasa claun clean cleft cleit clinc cling clint clipa clipe clipi cliva cloci clona clonc clone clovn clown cneaz cnezi coace coada coado coafa coaie coaja coaje coame coase coate cobai cobat cobuz cobza cobze cocal cocar cocea cocie cocli cocon cocor cocos codaj codan codat codex codru cofei cofra coios coiot cojit cojoc colac colaj colan coleg colet colic colie colir coliu colon color colos colun combi comet comic comis comit comod comun conac conar conci conex conga conic conob conta conte copac copan copia copie copii copil copoi copos corai coraj coral coran corbi corci cordi coree coroi corui cosac cosar cosit cosor costa coste cotei cotil cotit cotoi coton cotor cotul covac covor covru coxal craca craci crape crapi craul creai cream creat creau crede credo creer creez crema creme cremo creol creps cresc crete crezi crier crima crime crini croat croia croim croit cronc cruce cruci crump crunt cubaj cuban cubeb cubic cucer cucii cucon cucor cucui cucul cuget cuhne cuiba cuier cuine cuiva culac culca culci culeg cules culic culme culpa culpe culte culuc cumen cumir cumis cumul cumva cupaj cupar cupea cupeu cupid cupit cupla cuplu cupon cupra cupru curai curaj curam curat curba curbe curea curez curge curie curiu curma curry cursa curse curso curta curte curui curul curut curva curve curvi curvo custa custe cusur cusut cutat cuter cutie cvasi dacic dacit dafin dahiu daira dajde dalac dalaj dalga dalie dalta dalto damar damna danai danci dandi dandy danez danga danie dansa darac datat dativ dator datur dauna dauno debil debit debut debye decad decan decar deces decid decil decis decor dedal dedam dedat dedea dedic deduc dedus defel deget deism deist dejun delas delco delir deliu deloc demis demiu demon demos denar depou depun depus derby derea dereg derep desag desen deset desie desit detur dever devia devii devin deviz devot dezir dezis diblu dibui dicta difuz digit digna dihor dildo diliu dilua dimer dimie dimon dinam dinar dineu dingo dinte dioic dipod dipol dires disco diseu ditai diurn divan divin diviz doaga doare docar docil dogal dogar dogme doime doine doist dolar dolce dolii doliu dolor dolos domin domni domol domuz donai donat donez donor dopaj dorea doric dorii dorim dorit dorme dormi dosar dosit dospi dotat dozaj dozat draci dracu draga drage drapa drege drena drept dresa dreve drobi droga dront drops drugi druid dubit dubiu dubla dublu ducal ducat ducem dudul duela dugae dugos duhan duhni duhui duios duium dujui dulap dulce dulie dunga dungi durac durai duram durat durea durez durit durmi durui durut dvori ecart echer ecler ecran edace edare edict edita educa educe educi efect efila eflux efort egala egali eider elciu eleat eleva eleve elevi elevo eliac elice elida eluda email emana embol embor emeri emfas emite emoji emula enfaz enfeu enorm eocen eolit eparh epata epila epoca eponj epura erbiu erect erede erete ergol ergot ermit eroda eroic eroii eroul erupe esces estaz ester estet estic estiv estoc eston estru etaja etala etate etern etiaj etici etila etiop etnic etnie euism eunuc evada evaza evita evoca evreu exact exala exarh exces excit exige exila exist expia expre expui expus extaz ezita ezred facem facil fagot fagur faier falca falce falei falic falie falit falus famen famos fanal fanar fango fanon fante fanum fapte farad farda farin fason fatal fatum fault favor favus fazan fazei febra febre fecal felah felia felie felin felon felul femei femur fenat fenec fenic fenil fenix fenol fenta ferat ferec feric ferii ferim ferit ferma ferme fermo feros fetal fetei fetid fetie fetru fetus fetva fiara fiare fibra fibre ficat ficus fidea fidel fierb fiere fiert fiesc fiica fiice fiico fiind filer filet fileu filma filme filon filum final finez finic finit finuc fionc fiord fiori firav fireo firez firii firiz firma firos fisic fitil fiule fixai fixaj fixam fixat fixez fizic flama flame flanc flaps flasc flash flata flaur flaut fleac flirt floci floem flori flota flote fluat fluid fluor foaie foale foame fobic fobie focal focar focos focul focus foehn foios foire foise folie folio foliu folos fonda fondu fonem fonic fonon foraj foram forez forja forma forme formo forte forum fosil fosta foste fosto fotel fotic foton fraga fragi frago fraht franc franj frapa frate fraza freca frece freci freon fresc freza freze frica frici frico frige frigi fript friza front fruct frupt frust fudul fugar fugii fugim fugit fugos fuior fular fulgi fulie fumai fumam fumar fumat fumau fumez fumur funar funda funea fungi funie furai furaj furam furat furda furia furie furio furou fusar fusei fusta fuste futai futea futem futil futui futut gabor gabro gagat gagic gagiu gaiac galet galic galiu galon galop gamba gambe gambo gamet garaj garda garoi garou gater gatii gaura gauss gavaj gazai gazam gazat gazel gazez gazon gazos geaba gecko gelat gelos gemem gemen gemet gemin gemui gemut genat geniu genom genul geoid gepid gerah gerar gerat geret geros gerui getic ghera gheto ghici ghida ghidi ghiob ghioc ghiol ghiot ghips ghiuj ghiul ghizd ghizi giaca giace giaco gibon gigea ginta girez girus gland glauc gleic glial gliom glisa gluma glume glumi gnais godac goden godeu godie gogon golan golea golie golit gomon gomos gonoi gorun gotic graba grabe grabo grada grade grajd grapa grape grapo graur grava grave grece greci green grefa greii grele grena greoi gresa greva greve grier grija grije griji gripa gripe gripo griza grizu gropi grota grote groto gruie grumb grunz grupa guano guard gulag guler gulie gumat gumei gunoi gurii guseu gusta guste gutos gutui guvid habar hagii hagiu haham hahol haida haide haiku haina haine haios haita haite haiti halai halaj halal halat halca halea haleu halim halit halon halor halou halva hamac hamal hamei hamit hamut hanap hanat hanus haple harac harag haram harap harem harfa harfe harpa harpe harpo harta harto hater havan havuz hazna hehei helge heliu helix henri henry herou hertz hevea hexan hidos hiena hieno hierb hilar himen hindi hioid hipic hippy hitit hiton hoban hobby hobot hogea hoget hoher hohot hojma holba homar hopai horei hotar hotel house hrana hrane hrano hrean huiet hulit hulpe hulub hului humic humor humos humus hunie hural hurez hurie huron husar husit husos huzur iacut iamac iarna iasac iatac iaurt iazig iazul ibric ibrid ibung icnet icram icter ictus ideal ideat ideea ideii idiom idiot idoli iedul iepar iereu ierna ierni ierta ierte iesle ietac iezer ignam ignar ihnea ileon ileus iliac ilian ilion illit iltis imago imbus imens imers imita imnic imola impar impas impiu impur impus imput imund inapt inari inbus incas incot incub index indic indiu indol induc indus inept inerm inert infam infim infix infuz inima inimi inion inova input intim intra intre intri intru intui inule inuri invar iobag iodat iodic iodit iofca iolut ionic ioniu ipeca ipine ipsos irbis ireal iriga irita irite iriza irmos irosi irupe ishod islam islaz isnaf ispas istor istov itate itera itros iubea iubii iubim iubit iudeu iulie iulus iunac iunie ivire ivoar ivrit izbuc izlaz izola izvod izvor izvuc jabou jalea jalei jaleo jalet jalon janta jante janto japon jaret jdior jecui jefui jegos jejun jeleu jelit jelui jenat jenie jerbe jerbo jerse jerui jeteu jeton jicni jidan jidov jigni jigou jihad jilav jitie jivan joben jocot jocul joint joker jolub jonco joule jucat judan judec jugan jugar juisa jujeu jujub julep julit junci junel junie jupan jupit jupon jupui jurai juram jurat juriu jurui jurul kabil kakiu kaliu kappa karma kazah kediv khmer koala koine laban labie labil labiu labru lacom lacul laint lalea lamie lampa lampo lanat lance landa lande lando lansa lapis lapit lapon lapte largi largo larma larme larmo larva larve larvo laser lasou latex latin latri latru laude lavaj lavei lavra lavre lavro lecit lecui legai legal legam legar legat legea leghe legic lejer lemur lenaj lenie leniv lenos lento leroi lerui lesne lesoi lesta letal leton levit lexem lexic lezne liant liber libic libov liceu licit licur lider lidiu ligav ligur lilie liliu liman limax limba limbi limes limul linge lingi linia linie linon linou linte lipan lipie lipit lipom lipon lipsi liric lista litic litie litiu litru liude livan livid livra loare loaza lobar lobat lobby lobul local locma locui locul loess logai logam logat logic logie logos loial lopar loton lotri lotru lotus lovea lovim lovit luare luced lucid lucii luciu lucra lucru ludic lufar lugol lujer lulea lumbi lumea lumen lumii lunar lunca lunga lungi lunie lunii lupan lupiu lupoi lupta lupte lupul lupus lurex lutos lutru luxai luxam luxez luxos macac macat macaz machi macho macin macro macru madea madem mafie magic magie magot mahon maica maieu maina maior maiou major majur malac malar malic malin malul mamar mambo mamei mamut manaf manea mango mania manie manta maori maram maraz marca mardi marea maree maria marin maron marte masaj masam masat masau masca maser masiv maslu mason masor matca matol mator matuf matur maxim mazac mazil mazur mecet media medic medie mediu medoc melci melec meleu melon melos memur menaj menea menim menit meniu menou merar mereu merge mergi merit mersi mesaj meser mesit metal metan metec meteo metil metis metoc metod metoh metol metri metro metru mezat mezel mezin meziu mezon miaun miaut midie midii miera miere mieru migra miime milan milog milos milui mimic minat mince minei miner minge mingi minia minim miniu minor minte minus minut mioni mirai miraj miram mirat miraz mirel miros mirui misie misir misit mitan mitar mitic mitoc mitui mixaj mixer mixom mizer mlaca moaca moale moara moare mobil mocan mocni modal model modem modic modru modul mogul mohor moina mojar mojic molal molan molar molet molid molie moliu molon molos moloz moluz monac monah monem mongo monom monta moped moral morar morav morea moroi moron morse morun mosor motan motel motet motiv motoc motor motto mouse mozoc mreji mucar mucea muced muche mucos mucus mudir muget mugit mugur muhur muiat muist mujic mulaj mulge multe mumie munca munci munte murai mural muram murat murea murez murim murit muriu muros musai musca musiu muson musul mutai mutam mutat muton mutuu muzee muzeu nabab nacru nadir naiba naist nalta namaz nandu narat narod nasol nasul natal nativ naval navlu nazal nazar nazir neant nebun necaz necum neder nefer negai negam negat negau negel negos negre negri negru negus neica neios nemet nenic nenul neper nepot neras nerod neted netot neveu nevod nevoi nicio nimic ninge niplu nipon nisip nitra nitui nivel nixis nizam nizui nobil noble nociv nodal nodos nodul nogai noian noime nomad nomol nonet nopal norea norii norit norma noroc norod noroi noros norul notar nouar nubil nubuc nucet nucul numai numea numen numii numim numit nunta nunti nurca nurci nutri oaspe oaste obela obida obide obidi oblic oblon obosi obraz obroc obtuz ocale ocean ochii ochit ocina ocoli ocrug octal octan octet ocult ocupa ocupe ocupi odaie odeon odgon odini odios odora oferi ofili ofiur ofset oftat ogeac ogodi ogoia ogoit ohaba ohmic oiesc olari oleat oleia oleic oleum ologi oltar omega omeni omite omizi omori omule onest onora ontic oocit oogon oolit opera opiat opina opium oprea oprii oprim oprit opsas optic optim opune opust oranj oranz orbie orbit orcan order ordie ordin ordon oreav orfan orfic organ orgar orgie orice orjad orlon ornat ornic ortac ortic orzar orzul osana oscul osebi osman osmiu ospel ostic ostie ostil ostoi osuar otalm otgon otova otroc ovili ovism ovoid ovrei ovreu oxida oxiur ozona pacea padoc pager pagiu pahar paing palan palas palat paler palid palma palme palpa pampa panda panel paner panou pansa panus papal papir papua papuc papus parai parca parfe paria parip pariu paroh parol parte party pasai pasaj pasam pasat pasiv pasul pater pateu patio patos patra patru patul pavai pavaj pavam pavat pavea pavez pecie pegas pelaj pelin pelit pembe pempe penaj penal penar penat penel penet penin penis penny pensa peplu peren pereu peria perie perii perje perla peron peste petea petec petic pfund piano picai picaj picam picat picau picni picol picta picui picur piele piemn piept pierd pieri piese pifan pilaf pilit pilon pilor pilos pilot pinel pinot pinul pionc pioni piper pipit pipoi pirat pireu pirex piric pirol piron pirop pirui pisai pisam pisan pisar pisat pisau piser pisez pisic pisoc pisoi pitac pitar pitic pitit pitoi piton piuar piuit piure pivot pizda pizde pizdo pizza placa place placi plana plasa plase plata plaur plean plebe pleca plece pleci pleda plete pliai pliaj pliat plici pliez plimb plini plisa plisc plivi plodi plope plopi ploua plumb plusa pluta pluti poala poate pocal pocie pocit pocni podan podar podea podei podit poduc poete pofti pogan pogon pohod pohoi pohti pojar polar polei polen polip polis polje polog polon polua pomar pomet pompa ponei ponor ponos popas popaz popie popol popor popou popri popul porci porni porno poros porto posac posta posti potal potir potol potop pound povoi pozez praji preda preot presa preta priam priau price prici prier priii priim priit prima prime primi primo prind prins print prion priot pripi priva privi priza proba probi proci profi proor prost provi prunc prund prune pruni psalm psalt psihe psoas puber pubis puchi pudel pudic pudla pudra pufni pufos pufui puhav puhoi puiet puios puiuc puiul pulei pulie pulii pulos pulsa pumni punci punct punem punga pungi punic punte pupai pupam pupat pupic pupil purec purga puric purja puroi purta pusei puseu pusta putea putem putto putut puvoi quarc quipu rabat rabic rabie rabin racem racla racul radar radem radia radio radiu radix radom radon radou rafeu rafie ragea rahat rahis raion rajah ralia ralid raliu ramer ramie ramos ranch rapel rapid rasat rasol ratat rateu raton ravac ravaj razem razie razna reala reale reali rebab rebec rebel rebus rebut recif recte recto recul redan redie rediu reduc redus refuz regal regat regie regii regim regiu regla reiat releu relua remix remuu renal renan renet reniu renta repar reper repet resti retez retiv retor retro retur reuni revan rever revin rezem rezil rezon ricin ridat ridic rigal rigan rigid rimat rimel risca ritma ritor rival rizic rizil rizom roabe roade roata robie robim robit robot roche rodaj rodea rodei rodeo rodie rodii rodin rodiu rodos rogoz roire roman ronja ropot rosti rotar rotat rotit rotor roura roziu rubai rubie rubin rudar rufos rugam rugat rugbi ruget rugos ruina rujet rulez ruliu rulou rumen rummy rumpe runde runic rupea rupem rupie rupta rupte rural rutil sabat sabie sabin sabir sabla sabot sabur sacos sacou sacra sacre sacri sacru sacul sadea sadic safen safeu safic safir sagum sahan sahel salam salar salep saleu salic salin salip salol salon salsa salte salut salva salve sambo samce samur sanct sanda sanie sapid sapin sarai sarin sarma saros sasul satan satem saten satin satir satul satur savar savor saxon sazan scaba scade scald scalp scama scana scaon scape scapi scarp scaun schia schie schif schip schit sclav sclip scobi scoci scoli scont scopi scrib scrie scrii scrin scris scriu scrob scrot scrum scuar scuip scula scule scump scund scura scure scurg scurt scuti scuza scuze scuzi seama seara sebum secai secam secat secer secol secui secul sedat sediu seduc sedus sefer seism sejur semem semen semic semit semna semne semui senat senet senil senin separ sepie serac serai seral serba seria seric serie serii seros servi sesam sesie sesil setea setos seuri sevai sevda sever sexos sezon sfada sfara sfede sfert sfeti sfida sfinx sfios sfori sicar sidef sifon sigil sigma sigur silan silex silfi silie silit siloz silui silva simen simie simit simte simun sinec sinet sinie sinod sinus sipet sirep sirop sisal sista sitar sitav sitoi situa slang slash sleit sluis sluji sluti smalt smash smead smeci smeri smoli smrad smuci smuls smult snack snopi soage soare sobar sobol sobor sobru socac socet soclu socri socru socul sodic sodiu sofra softa soios solan solar solda solid solie solvi somai somam somat somau somez somon sonar sonda sonet sonic sonor sopon sopor sorbi sorii sorin sorit soroc sorta sorti sosie sosit sparg spart spasm spate spelb spele speli spera spere speri spese spete speti speze spici spini spion spirt splai spoit spori sport spray spuma spune spurc spuse spuza spuzi staff stand stare start state staul staur steag stean steic steje stele steme stepa stern sterp stick stila stilb stima sting stins stoca stoic stopa storc stors story strai stras strat stres stria stric strig stroi strop strup stupi sturz subit sucit sucre sucub sudaj sudat sudic sudit sudor sudui sufet sufix sufla suflu sugar sugea sugel sugem suire sujet sulky sumac suman sumar sumes sumet sunat sunau sunet sunna sunul super supeu supie supin suplu supse supun supus suret suriu surpa surzi susai susan susur sutar sutic suvac suvai svelt swing tabac tabel tabie tabla table tacit tacta tahac taier taiga taina taine taior talaj talaz taler talie taliu talpa taluz taman tanaj tanat tanga tango tanic tanin tanti tapaj tapet tapir tarac taraf taran tarif tarla taroc tarot tasma tasta tatua tauri tavan taxid taxon teaca teama teanc teapa teasc tehui teios teism teist teiul telal telex telom telur temei temem tempo temut tenie tenis tenor tenta teras terci teren terme tesac tesla testa tibia ticni ticsi tific tifon tifos tigni tigru tihni timar timic timid timie timol timom timus tinde tiner tinos tipar tipic tipii tipul tiraj tiran tisoi titan titlu titor titra titru tizic toaca toane toast toate tocai tocam tocat tocit tocma tocmi tofus togma toiag tolbe toman tomna tonaj tonal tondo toner tonic tonus topaz topea topit topor topuz torci torid torit toriu torni toron total totem totul toxic trage tragi trasa trase trata traul treaz trebi trece trecu treia trena trend treti trezi triac triaj trico trior triov trist trona tronc tropa trosc trota truca truda trudi trufe trust tubaj tucan tufan tufar tufit tufli tufos tulim tuliu tuluc tumul tunai tunam tunar tunde tunel tuner tunet tunse tupeu turan turba turbe turbi turci turma turme turna turte turti turui tuset tusor tutui tutun tuzuc tweed twist ucide udare ugric uideo uimit uitat uituc ulcea ulcer ulcus uleia ulema ulmet ulmul ultim ultra uluit umana umane umani umbla umble umblu umbra umbri umezi umfla umflu umila umili umple umplu unchi uncie undam undat undoi undos undui uneia unele ungar ungem unghi ungur uniat uniax unime unire unora untar untos unuia urale urare urase urban urcat urdar urdin urgie urina urlab urlai urlat urlet urloi urlui urlup urmat ursac ursar ursei ursin ursit ursuz uruit urzit uscat ustav utila utile utili uviol uvraj uzare uzbec uzina uzita uzual vacuu vadea vagal vagil vagin vagon vaier vaiet valah valea valet valeu valid valiu valma valon valsa vamal vapor varan varec vareg varia variu varus vasal vasel vatos vatra veceu veche vechi vecie vecin vecui vedea vedem vedic veghe velar velin velit velur venal venet venin venit venos verbe verde vergi veric veros verse verso vesel veste vesti vexai vexam vexat vexez vexil vezir vibra vicar vicia viciu vicol video vidra viers vifor vihor vilos vinar vince vinde vinei vinii vinil vinos vinui viola vipie viraj viral viran viril virus visai visam visat visez visul vital vitru vivat vivor vizez vizir vizon vizor vlaha voala voame vocal vocea vodci voiaj voile voios voire voise volan volei voleu volog volum vomat vomer vomit vopsi vorba vorbi votat votci votiv vraci vreai vream vreau vreme vremi vrere vreun vuiet vulpe vulpi vuvar vuvui weber widia xenie xenon xeres xeric xerom xerox xilan xilem xilen xilit xilol yogin ytriu yucca zaana zabet zacom zacon zadar zadie zafir zahar zaica zaimf zamca zapis zaraf zarif zarpa zbate zbici zbura zdemn zecea zecer zeche zefir zeghe zeghi zeime zeire zeism zelar zelos zelot zemos zemui zenit zeros zgura zguri ziare zidar zidit zidui zigot zilei ziler zilos zimbi zinca zmeie zmeoi zmeri zmeur zmuci zoaie zobit zobon zodie zoios zombi zonal zonei zorea zoril zorit zovon zulie zuluf zulum zulus zupui zurba zurna zuzet zuzur zvelt zvoni";
+const MAX_LIVES = 10;
+const WORDS = WORDS_RAW.trim().split(/\s+/);
+const WORDSET = new Set(WORDS);
+const LINES = ['r0', 'r1', 'r2', 'c0', 'c1', 'c2'];
+const LINE_NAME = L => (L[0] === 'r' ? 'Orizontal ' : 'Vertical ') + (+L[1] + 1);
+
+// ---------- geometry
+const cellsOf = L => { const i = 2 * +L[1]; return [0, 1, 2, 3, 4].map(k => L[0] === 'r' ? [i, k] : [k, i]); };
+const isLetter = (r, c) => r % 2 === 0 || c % 2 === 0;
+const linesAt = (r, c) => { const o = []; if (r % 2 === 0) o.push('r' + r / 2); if (c % 2 === 0) o.push('c' + c / 2); return o; };
+const key = ([r, c]) => r * 5 + c;
+const crossOf = (L, k) => ({ line: (L[0] === 'r' ? 'c' : 'r') + k / 2 });
+
+// ---------- board generation (same crossing rule as squardle.js: letters 1,3,5 of rows = letters 1,3,5 of columns)
+const bySig = new Map(), byFirst = new Map();
+for (const w of WORDS) {
+  const s = w[0] + w[2] + w[4];
+  if (!bySig.has(s)) bySig.set(s, []); bySig.get(s).push(w);
+  if (!byFirst.has(w[0])) byFirst.set(w[0], []); byFirst.get(w[0]).push(w);
+}
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function generate(seed) {
+  const rnd = mulberry32(seed), pick = a => a && a.length ? a[Math.floor(rnd() * a.length)] : undefined;
+  for (let t = 0; t < 500000; t++) {
+    const h0 = pick(WORDS), v0 = pick(byFirst.get(h0[0])), v1 = pick(byFirst.get(h0[2])), v2 = pick(byFirst.get(h0[4]));
+    if (!v0 || !v1 || !v2) continue;
+    const h1 = pick(bySig.get(v0[2] + v1[2] + v2[2])); if (!h1) continue;
+    const h2 = pick(bySig.get(v0[4] + v1[4] + v2[4])); if (!h2) continue;
+    if (new Set([h0, h1, h2, v0, v1, v2]).size < 6) continue;
+    return { r0: h0, r1: h1, r2: h2, c0: v0, c1: v1, c2: v2 };
+  }
+  return generate((seed + 1) >>> 0);
+}
+
+// ---------- storage (optional; the game works without it)
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const pad = n => String(n).padStart(2, '0');
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const EPOCH = new Date(2026, 11, 1);
+const dayNumber = k => { const [y, m, d] = k.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - EPOCH) / 864e5) + 1; };
+const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+const prettyDay = k => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+
+// ---------- game state
+// A turn is a pair: Orizontal N + Vertical N (they share the cell on the diagonal), N = 1, 2, 3, 1, 2, 3 ...
+// Each turn costs a life; every word that gets completed gives one back (up to MAX_LIVES).
+let game, turn = null, order = [], draft = {}, cur = 0;
+
+const pairLines = p => ['r' + p, 'c' + p];
+const pairCells = p => [...cellsOf('r' + p), ...cellsOf('c' + p).filter(([r, c]) => r !== 2 * p || c !== 2 * p)].map(key);
+const solved = L => cellsOf(L).every(p => game.revealed.has(key(p)));
+const pairDone = p => pairLines(p).every(solved);
+
+function newGame(mode, seed, guesses = [], dayKey = null) {
+  const words = generate(seed);
+  const sol = Array.from({ length: 5 }, () => Array(5).fill(''));
+  for (const L of LINES) cellsOf(L).forEach(([r, c], k) => { sol[r][c] = words[L][k]; });
+  game = { mode, seed, dayKey, words, sol, guesses: [], revealed: new Set(), fresh: new Set(),
+    present: {}, absent: {}, hist: {}, lives: MAX_LIVES, over: false, won: false, lastTurn: -1 };
+  for (const L of LINES) { game.present[L] = new Set(); game.absent[L] = new Set(); game.hist[L] = []; }
+  for (const g of guesses) if (!game.over && g && g.ws) playTurn(g.p, g.ws);
+  game.fresh.clear();
+  turn = null;
+  if (!game.over) nextTurn(game.lastTurn);
+  render();
+}
+
+function save() {
+  if (game.mode === 'daily') store.set('careu2:d:' + game.dayKey, game.guesses);
+  else store.set('careu2:free', { seed: game.seed, guesses: game.guesses });
+}
+
+function score(guess, target) {
+  const res = Array(5).fill('out'), left = {};
+  for (let k = 0; k < 5; k++) if (guess[k] === target[k]) res[k] = 'ok'; else left[target[k]] = (left[target[k]] || 0) + 1;
+  for (let k = 0; k < 5; k++) if (res[k] !== 'ok' && left[guess[k]] > 0) { res[k] = 'in'; left[guess[k]]--; }
+  return res;
+}
+
+function applyLine(L, w) {
+  const target = game.words[L], res = score(w, target), cross = Array(5).fill(false), cells = cellsOf(L);
+  res.forEach((r, k) => { const c = key(cells[k]); if (r === 'ok' && !game.revealed.has(c)) { game.revealed.add(c); game.fresh.add(c); } });
+  for (let k = 0; k < 5; k++) {
+    const x = w[k];
+    if (res[k] === 'in') game.present[L].add(x);
+    if (!target.includes(x)) game.absent[L].add(x);
+    if (k % 2 === 0 && res[k] !== 'ok') {           // intersection: hint about the crossing word
+      const C = crossOf(L, k).line;
+      if (game.words[C].includes(x)) { game.present[C].add(x); cross[k] = true; } else game.absent[C].add(x);
+    }
+  }
+  game.hist[L].push({ w, res, cross, n: game.guesses.length + 1 });
+}
+
+// ws = { r1: 'word', c1: 'word' } (only the unsolved lines of pair p). Returns the newly completed lines.
+function playTurn(p, ws) {
+  const before = LINES.filter(solved);
+  game.fresh.clear();
+  for (const L of pairLines(p)) if (ws[L]) applyLine(L, ws[L]);
+  game.guesses.push({ p, ws });
+  game.lastTurn = p;
+  const gained = LINES.filter(L => solved(L) && !before.includes(L));
+  game.lives = Math.min(MAX_LIVES, game.lives - 1 + gained.length);
+  if (game.revealed.size === 21) { game.over = true; game.won = true; }
+  else if (game.lives <= 0) game.over = true;
+  return gained;
+}
+
+// letters known to be in line L that still have an unrevealed spot
+function chipsOf(L) {
+  const open = cellsOf(L).filter(p => !game.revealed.has(key(p))).map(([r, c]) => game.sol[r][c]);
+  return [...game.present[L]].filter(x => open.includes(x)).sort();
+}
+
+function setTurn(p) { turn = p; order = pairCells(p).filter(k => !game.revealed.has(k)); draft = {}; cur = 0; }
+function nextTurn(from) {
+  for (let s = 1; s <= 3; s++) { const p = (from + s + 3) % 3; if (!pairDone(p)) { setTurn(p); return; } }
+  turn = null;
+}
+const letterAt = k => game.revealed.has(k) ? game.sol[Math.floor(k / 5)][k % 5] : (draft[k] || '');
+const wordOf = L => cellsOf(L).map(p => letterAt(key(p))).join('');
+// the line the caret is in (decides the keyboard colours)
+function activeLine() {
+  if (turn === null) return null;
+  const k = order[Math.min(cur, order.length - 1)], [R, C] = pairLines(turn);
+  if (solved(R)) return C; if (solved(C)) return R;
+  return k !== undefined && cellsOf(C).some(p => key(p) === k) && Math.floor(k / 5) !== 2 * turn ? C : R;
+}
+
+// ---------- input
+function typeLetter(x) {
+  if (turn === null || game.over || cur >= order.length) return;
+  draft[order[cur]] = x; cur++; render();
+}
+function backspace() {
+  if (turn === null || game.over) return;
+  if (cur < order.length && draft[order[cur]]) delete draft[order[cur]];
+  else if (cur > 0) { cur--; delete draft[order[cur]]; }
+  render();
+}
+function moveCaret(d) { if (turn === null || game.over) return; cur = Math.max(0, Math.min(order.length, cur + d)); render(); }
+function submit() {
+  if (turn === null || game.over) return;
+  const miss = order.findIndex(k => !draft[k]);
+  if (miss >= 0) { cur = miss; render(); return nope('Completează ambele cuvinte'); }
+  const ws = {};
+  for (const L of pairLines(turn)) {
+    if (solved(L)) continue;
+    const w = wordOf(L);
+    if (!WORDSET.has(w)) return nope(`${LINE_NAME(L)}: „${w.toUpperCase()}” nu e în listă`);
+    ws[L] = w;
+  }
+  const p = turn, gained = playTurn(p, ws); save();
+  if (gained.length) toast(gained.map(L => `${LINE_NAME(L)}: ${game.words[L].toUpperCase()}`).join(' · ') +
+    (game.over ? '' : ` · +${gained.length} ${gained.length > 1 ? 'vieți' : 'viață'}`));
+  if (game.over) turn = null; else nextTurn(p);
+  render();
+}
+function nope(msg) {
+  toast(msg);
+  document.querySelectorAll('.tile.sel:not(.ok)').forEach(t => { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); });
+}
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+// ---------- render
+const grid = document.getElementById('grid'), rslots = document.getElementById('rslots'), bslots = document.getElementById('bslots');
+const lblTop = document.getElementById('lblTop'), lblLeft = document.getElementById('lblLeft');
+const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+function render() {
+  const inPair = turn === null ? [] : pairLines(turn).flatMap(L => cellsOf(L).map(key));
+  const caretK = turn !== null && cur < order.length ? order[cur] : -1;
+  let h = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    if (!isLetter(r, c)) { h += '<div class="block" aria-hidden="true"></div>'; continue; }
+    const k = r * 5 + c;
+    let cls = 'tile', ch = '';
+    if (game.revealed.has(k)) { cls += ' ok'; ch = game.sol[r][c]; if (game.fresh.has(k)) cls += ' pop'; }
+    else if (game.over) { cls += ' miss'; ch = game.sol[r][c]; }
+    else if (inPair.includes(k)) ch = draft[k] || '';
+    if (inPair.includes(k)) cls += ' sel';
+    if (k === caretK) cls += ' caret';
+    h += `<button type="button" class="${cls}" data-k="${k}" aria-label="rândul ${r + 1}, coloana ${c + 1}${ch ? ', ' + ch : ''}">${ch}</button>`;
+  }
+  grid.innerHTML = h;
+  game.fresh.clear();   // play the reveal animation once
+
+  const on = L => turn !== null && pairLines(turn).includes(L);
+  const slot = L => {
+    if (solved(L)) return `<div class="slot done" aria-label="${LINE_NAME(L)} rezolvat">✓</div>`;
+    const ch = chipsOf(L);
+    return `<div class="slot${on(L) ? ' on' : ''}" aria-label="${LINE_NAME(L)}${ch.length ? ', litere găsite: ' + ch.join(' ') : ''}">${ch.map(x => `<span class="chip">${x}</span>`).join('')}</div>`;
+  };
+  let rs = '', bs = '', lt = '', ll = '';
+  for (let i = 0; i < 5; i++) {
+    const even = i % 2 === 0, n = i / 2;
+    rs += even ? slot('r' + n) : '<div class="gap"></div>';
+    bs += even ? slot('c' + n) : '<div class="gap"></div>';
+    lt += `<span class="lbl${even && on('c' + n) ? ' on' : ''}">${even ? n + 1 : ''}</span>`;
+    ll += `<span class="lbl${even && on('r' + n) ? ' on' : ''}">${even ? n + 1 : ''}</span>`;
+  }
+  rslots.innerHTML = rs; bslots.innerHTML = bs; lblTop.innerHTML = lt; lblLeft.innerHTML = ll;
+
+  // status
+  const lives = game.lives, done = LINES.filter(solved).length, rounds = game.guesses.length;
+  let pips = ''; for (let i = 0; i < MAX_LIVES; i++) pips += `<i class="pip${i >= lives ? ' used' : ''}"></i>`;
+  document.getElementById('status').innerHTML =
+    `<span>Vieți: <b>${lives}</b> din ${MAX_LIVES}</span><span class="pips" aria-hidden="true">${pips}</span>` +
+    `<span>${turn === null ? `Cuvinte: <b>${done}</b> din 6` : `Runda ${rounds + 1} · <b>perechea ${turn + 1}</b> · cuvinte ${done}/6`}</span>`;
+
+  const res = document.getElementById('result');
+  res.hidden = !game.over;
+  if (game.over) {
+    res.innerHTML = (game.won
+      ? `<div><h2>Careu complet</h2><p>Ai rezolvat toate cele 6 cuvinte în ${rounds} runde, cu ${lives} ${lives === 1 ? 'viață' : 'vieți'} rămase.</p></div>`
+      : `<div><h2>Nu mai ai vieți</h2><p>Literele gri de pe tablă sunt soluția. Ai găsit ${done} din 6 cuvinte.</p></div>`) +
+      `<button class="btn primary" type="button" data-act="new">Careu nou</button>`;
+  }
+
+  document.getElementById('subtitle').textContent = game.mode === 'daily'
+    ? `Careul zilei nr. ${dayNumber(game.dayKey)} · ${prettyDay(game.dayKey)}` : 'Careu la întâmplare';
+  document.getElementById('btnDaily').setAttribute('aria-pressed', game.mode === 'daily');
+
+  renderKeyboard(); renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('log');
+  if (turn === null) {
+    const lines = LINES.map(L => `<li><b>${LINE_NAME(L)}</b>&nbsp;·&nbsp;${esc(game.words[L].toUpperCase())}</li>`).join('');
+    el.innerHTML = `<p class="eyebrow">${game.won ? 'Rezolvat' : 'Soluția'}</p><h2>Cuvintele careului</h2><ul class="log">${lines}</ul>`;
+    return;
+  }
+  const act = activeLine();
+  const part = L => {
+    const head = `<h3${L === act ? ' class="act"' : ''}>${LINE_NAME(L)}${solved(L) ? ' <span class="ok-txt">✓ ' + esc(game.words[L].toUpperCase()) + '</span>' : ''}</h3>`;
+    if (solved(L)) return `<section>${head}</section>`;
+    const rows = game.hist[L].map(g => `<li><span class="n">${g.n}.</span>${[...g.w].map((x, k) =>
+      `<span class="mini ${g.res[k]}">${x}${g.cross[k] ? '<i class="dot" title="apare în cuvântul care se încrucișează"></i>' : ''}</span>`).join('')}</li>`).join('');
+    const ex = [...game.absent[L]].sort().join(' ');
+    return `<section>${head}` + (rows ? `<ol class="log">${rows}</ol>` : `<p class="empty">Nicio încercare încă.</p>`) +
+      (ex ? `<p class="excl">Nu conține: <b>${ex}</b></p>` : '') + `</section>`;
+  };
+  el.innerHTML = `<p class="eyebrow">Runda ${game.guesses.length + 1}</p><h2>Perechea ${turn + 1}</h2>` + pairLines(turn).map(part).join('');
+}
+
+const KROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+function buildKeyboard() {
+  const k = document.getElementById('kbd');
+  k.innerHTML = KROWS.map((row, i) => `<div class="krow">${i === 1 ? '<span class="half"></span>' : ''}${i === 2 ? '<button type="button" class="key wide" data-key="enter">Trimite</button>' : ''}${[...row].map(x => `<button type="button" class="key" data-key="${x}">${x}</button>`).join('')}${i === 1 ? '<span class="half"></span>' : ''}${i === 2 ? '<button type="button" class="key wide" data-key="back" aria-label="Șterge">⌫</button>' : ''}</div>`).join('');
+}
+function renderKeyboard() {
+  const L = activeLine();
+  const chips = L ? chipsOf(L) : [], placed = L ? cellsOf(L).filter(p => game.revealed.has(key(p))).map(([r, c]) => game.sol[r][c]) : [];
+  document.querySelectorAll('.key[data-key]').forEach(b => {
+    const x = b.dataset.key; b.classList.remove('k-ok', 'k-in', 'k-out');
+    if (!L || x.length > 1) return;
+    if (chips.includes(x)) b.classList.add('k-in');
+    else if (placed.includes(x)) b.classList.add('k-ok');
+    else if (game.absent[L].has(x)) b.classList.add('k-out');
+  });
+}
+
+// ---------- events
+const DIAC = { 'ă': 'a', 'â': 'a', 'î': 'i', 'ș': 's', 'ş': 's', 'ț': 't', 'ţ': 't' };
+const help = document.getElementById('help');
+document.addEventListener('keydown', e => {
+  if (!help.hidden) { if (e.key === 'Escape') closeHelp(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const x = DIAC[e.key.toLowerCase()] || e.key.toLowerCase();
+  if (e.key === 'Enter') { if (e.target.closest && e.target.closest('nav, .result')) return; e.preventDefault(); submit(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); moveCaret(-1); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); moveCaret(1); }
+  else if (/^[a-z]$/.test(x)) typeLetter(x);
+});
+grid.addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t || game.over || turn === null) return;
+  const i = order.indexOf(+t.dataset.k); if (i >= 0) { cur = i; render(); }
+});
+document.getElementById('kbd').addEventListener('click', e => {
+  const b = e.target.closest('.key'); if (!b) return;
+  const x = b.dataset.key; if (x === 'enter') submit(); else if (x === 'back') backspace(); else typeLetter(x);
+  b.blur();
+});
+document.getElementById('result').addEventListener('click', e => { if (e.target.closest('[data-act="new"]')) startFree(); });
+document.getElementById('btnDaily').addEventListener('click', startDaily);
+document.getElementById('btnNew').addEventListener('click', startFree);
+document.getElementById('btnHelp').addEventListener('click', () => { help.hidden = false; document.getElementById('btnHelpClose').focus(); });
+document.getElementById('btnHelpClose').addEventListener('click', closeHelp);
+help.addEventListener('click', e => { if (e.target === help) closeHelp(); });
+function closeHelp() { help.hidden = true; }
+
+function startDaily() { const k = todayKey(); newGame('daily', hashStr('careu/' + k), store.get('careu2:d:' + k) || [], k); }
+function startFree() { const seed = (Math.random() * 4294967296) >>> 0; store.set('careu2:free', { seed, guesses: [] }); newGame('free', seed); }
+
+// ---------- boot (resumes after a live update of the page when the viewer provides that hook)
+window.claude?.hot?.snapshot?.(() => game && { mode: game.mode, seed: game.seed, dayKey: game.dayKey, guesses: game.guesses, draft, cur });
+function start(data) {
+  buildKeyboard();
+  if (data && Array.isArray(data.guesses) && data.seed != null && data.guesses.every(g => g && g.ws)) {
+    newGame(data.mode, data.seed, data.guesses, data.dayKey);
+    if (turn !== null && data.draft) { for (const k of order) if (data.draft[k]) draft[k] = data.draft[k]; cur = Math.min(data.cur || 0, order.length); render(); }
+  } else startDaily();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+
+</body>
+</html>
