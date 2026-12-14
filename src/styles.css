@@ -23,16 +23,10 @@
   --on-black: #ffffff;
   --box-border: #8a8986;
 
-  /* one board cell: 5 cells + the lives column + gaps fit a 360 px screen; caps at 84 px */
+  /* one board cell: 5 cells + gaps fit a 360 px screen; caps at 84 px */
   --gap: 4px;
   --pad: 8px;
-  --lives-w: 38px;
-  --cell: min(84px, calc((100vw - 2 * var(--pad) - 5 * var(--gap) - var(--lives-w)) / 5));
-}
-
-/* wide screens: cells are at their 84 px cap, so the lives column can grow to fit "10"+ */
-@media (min-width: 600px) {
-  :root { --lives-w: 56px; }
+  --cell: min(84px, calc((100vw - 2 * var(--pad) - 4 * var(--gap)) / 5));
 }
 
 @media (prefers-color-scheme: dark) {

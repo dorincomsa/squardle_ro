@@ -241,7 +241,7 @@ A word SHALL become complete when all 5 of its cells are locked, whether those l
 - **THEN** column 4 SHALL become complete during that guess
 
 ### Requirement: Lives
-A game SHALL start with 10 lives, shown at all times in large type to the right of the board, level with its last row. Each accepted guess SHALL cost 1 life and give back 1 life for every word that became complete during that guess. Lives have no upper limit. Cost and refund are settled together before the game checks for a win or loss.
+A game SHALL start with 10 lives, shown at all times in large type under the board, level with its left edge. Each accepted guess SHALL cost 1 life and give back 1 life for every word that became complete during that guess. Lives have no upper limit. Cost and refund are settled together before the game checks for a win or loss.
 
 #### Scenario: Plain miss
 - **WHEN** the player has 10 lives and an accepted guess completes no word

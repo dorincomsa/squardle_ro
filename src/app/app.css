@@ -22,21 +22,16 @@ main { display: flex; flex-direction: column; gap: 12px; flex: 1; }
 }
 app-keyboard { margin-top: auto; }
 
-/* board + lives: lives sit to the right of the board, level with its last row */
-.play { display: flex; justify-content: center; align-items: flex-end; gap: var(--gap); }
+/* board + lives: lives sit under the board, level with its left edge */
+.play { display: flex; flex-direction: column; align-items: flex-start; align-self: center; gap: 6px; }
 .lives {
-  width: var(--lives-w);
-  height: var(--cell);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 4px;
+  font-size: calc(var(--cell) * 0.4);
   line-height: 1;
   font-weight: 800;
 }
-.heart { color: var(--red); font-size: calc(var(--cell) * 0.28); }
-.count { font-size: calc(var(--cell) * 0.5); font-variant-numeric: tabular-nums; }
-/* wide screens: balance the lives column so the board stays centred */
-@media (min-width: 600px) {
-  .play::before { content: ''; width: var(--lives-w); }
-}
+/* heart drawn at the digits' height (cap height ≈ 0.72em) */
+.heart { height: 0.72em; width: auto; fill: var(--red); }
+.count { font-variant-numeric: tabular-nums; }

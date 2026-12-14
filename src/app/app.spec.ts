@@ -24,7 +24,7 @@ describe('App', () => {
     expect(document.title).toBe(TITLE);
     expect(el.querySelectorAll('app-cell:not(.blank)').length).toBe(21);
     expect(el.querySelector('app-keyboard')).not.toBeNull();
-    // lives: right of the board, inside the same row
+    // lives: under the board, in the same block
     const play = el.querySelector('.play')!;
     expect([...play.children].map((c) => c.tagName.toLowerCase() + (c.className ? '.' + c.className : ''))).toEqual(['app-board', 'div.lives']);
     expect(play.querySelector('.count')!.textContent).toBe('10');
