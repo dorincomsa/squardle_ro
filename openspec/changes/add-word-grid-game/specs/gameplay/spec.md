@@ -58,9 +58,9 @@ An accepted guess SHALL be applied to both words of the active slot: letter k go
 - **WHEN** row 3 is complete, column 3 is not, and slot 3 is active on a Weekly board
 - **THEN** the guess SHALL be written into column 3 only
 
-#### Scenario: Locked cells are skipped
-- **WHEN** a guess position falls on a locked cell
-- **THEN** that cell SHALL keep its letter and get no new status or ring entry
+#### Scenario: Locked cells are judged too
+- **WHEN** a guess position falls on a locked cell and puts a different letter there
+- **THEN** that letter SHALL get a status, flash and join the ring like in any other cell, and the cell SHALL keep its letter and lock
 
 ### Requirement: Cell status feedback
 Each letter of an accepted guess SHALL get one status for its cell, against the board's answers. The first match applies:
@@ -119,7 +119,7 @@ A cell with no column or row word (Daily) checks only the line it has.
 - **THEN** that cell SHALL get exactly one status, even though both of the slot's words pass through it
 
 ### Requirement: Locked letters
-A green letter SHALL lock its cell. A locked cell keeps its answer and its green background for the rest of the game, and counts toward every word that passes through it, including the crossing word. Later guesses SHALL NOT change a locked cell; the draft may be shown over it while typing (see "Cell centre letter"), but that is display only.
+A green letter SHALL lock its cell. A locked cell keeps its answer and its green background for the rest of the game, and counts toward every word that passes through it, including the crossing word. Later guesses SHALL NOT change a locked cell's letter or lock. They are still judged in it (see "Status flash after a guess" and "Ring of previous letters"), and the draft may be shown over it while typing (see "Cell centre letter"), but that is display only.
 
 #### Scenario: Lock carries over to the crossing word
 - **WHEN** on a Daily board a guess for row 1 locks cell (1,3)
@@ -130,7 +130,7 @@ A green letter SHALL lock its cell. A locked cell keeps its answer and its green
 - **THEN** the board SHALL keep the locked letter
 
 ### Requirement: Cell centre letter
-Each letter cell SHALL have a large centre letter. A locked cell SHALL show its answer there on a green background. While the player types, every cell of the word(s) the guess will be written to SHALL show the draft letters, locked cells included: a locked cell keeps its green background and shows its answer again as soon as the draft no longer covers it. Unlocked cells outside the active slot SHALL show no centre letter.
+Each letter cell SHALL have a large centre letter. A locked cell SHALL show its answer there on a green background, a bit smaller than other centre letters and at half opacity, so it reads as green too; draft letters over it are drawn normally. While the player types, every cell of the word(s) the guess will be written to SHALL show the draft letters, locked cells included: a locked cell keeps its green background and shows its answer again as soon as the draft no longer covers it. Unlocked cells outside the active slot SHALL show no centre letter.
 
 #### Scenario: Draft shown in the active row and column
 - **WHEN** the player has typed "car" with slot 1 active
@@ -150,7 +150,11 @@ Each letter cell SHALL have a large centre letter. A locked cell SHALL show its 
 - **THEN** it SHALL keep its green background for the rest of the game, and show its letter whenever the draft does not cover it
 
 ### Requirement: Status flash after a guess
-After an accepted guess, each cell that received a letter and is not green SHALL show the letter in its centre on its status colour. This lasts 5 seconds, or until the player types the first letter of the next guess, whichever comes first. The cell then returns to its neutral look.
+After an accepted guess, each cell that received a letter and is not green SHALL show the letter in its centre on its status colour, locked cells included. This lasts 5 seconds, or until the player types the first letter of the next guess, whichever comes first. The cell then returns to its neutral look, or to its green letter if it is locked.
+
+#### Scenario: Flash over a locked cell
+- **WHEN** cell (1,2) is locked as "a" and an accepted guess puts "z" there
+- **THEN** the cell SHALL show "z" on z's status colour, then "a" on green again when the flash ends
 
 #### Scenario: Flash ends after 5 seconds
 - **WHEN** an accepted guess leaves cell (1,2) yellow and the player does nothing
@@ -188,7 +192,7 @@ While a yellow, red or orange cell is flashing, it SHALL show k arrows left and 
 - **THEN** the centre arrows SHALL disappear, and the letter's ring entry SHALL keep its colour and the same arrows, drawn small against the box's edges
 
 ### Requirement: Ring of previous letters
-Each letter cell SHALL show, around its border, a ring of 12 boxes holding the letters previously guessed in that cell, each on its guess's status colour, with that guess's direction arrows (see "Direction arrows on a flashing cell") drawn small against the box's edges. The nth accepted guess uses box ((n − 1) mod 12) + 1, counted clockwise from the top-left; boxes of guesses that did not reach the cell stay empty. Only the last 12 accepted guesses are shown. Green letters never join the ring, because they lock the cell. A locked cell keeps the ring it had when it locked, for the rest of the game.
+Each letter cell SHALL show, around its border, a ring of 12 boxes holding the letters previously guessed in that cell, each on its guess's status colour, with that guess's direction arrows (see "Direction arrows on a flashing cell") drawn small against the box's edges. The nth accepted guess uses box ((n − 1) mod 12) + 1, counted clockwise from the top-left; boxes of guesses that did not reach the cell stay empty. Only the last 12 accepted guesses are shown. Green letters never join the ring. A locked cell keeps its ring, and later guesses that reach it keep adding to it like in any other cell.
 
 #### Scenario: Ring records every miss
 - **WHEN** cell (1,2) received "e" (yellow), then "s" (black), then "e" (yellow) in three guesses
@@ -203,8 +207,8 @@ Each letter cell SHALL show, around its border, a ring of 12 boxes holding the l
 - **THEN** guess 14's letter SHALL appear in box 2, and guesses 1 and 2's letters SHALL no longer be shown
 
 #### Scenario: Locked cell keeps its ring
-- **WHEN** a cell turns green, and 12 or more guesses follow
-- **THEN** its ring SHALL still show the letters it had when it turned green, in the same boxes
+- **WHEN** a cell turns green, and a later guess puts a different letter into it
+- **THEN** its ring SHALL still show its earlier letters, and the new letter SHALL join it in the box of its guess number
 
 #### Scenario: Ring is restored on reload
 - **WHEN** the player reloads mid-game

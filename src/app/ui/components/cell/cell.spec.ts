@@ -4,7 +4,7 @@ import { CellComponent } from './cell';
 import globalCss from '../../../../styles.css' with { loader: 'text' };
 
 const base: CellView = {
-  cell: 0, blank: false, letter: null, status: null, arrowsH: 0, arrowsV: 0, ring: [], active: false, revealed: false,
+  cell: 0, blank: false, letter: null, status: null, arrowsH: 0, arrowsV: 0, ring: [], active: false, revealed: false, found: false,
 };
 
 async function render(view: CellView): Promise<HTMLElement> {
@@ -61,6 +61,15 @@ describe('CellComponent', () => {
     expect(white.querySelectorAll('.edge').length).toBe(0);
     const edge = (side: string) => getComputedStyle(orange.querySelector(`.edge.${side}`)!);
     expect([edge('n').top, edge('s').bottom, edge('w').left, edge('e').right]).toEqual(['0px', '0px', '0px', '0px']);
+  });
+
+  it('draws a found letter smaller and at half opacity', async () => {
+    const letter = async (view: CellView) => getComputedStyle((await render(view)).querySelector('.letter')!);
+    const typed = await letter({ ...base, letter: 'a', status: 'green' });
+    const found = await letter({ ...base, letter: 'a', status: 'green', found: true });
+    expect(found.opacity).toBe('0.5');
+    expect(typed.opacity).not.toBe('0.5');
+    expect(found.fontSize).not.toBe(typed.fontSize);
   });
 
   it('renders nothing inside a blank cell', async () => {

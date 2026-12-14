@@ -17,7 +17,7 @@ Each task produces one file (or a tightly related pair) plus its `*.spec.ts`, an
 - [x] 2.4 Add `feedback.ts` (`judge`, per Design Decision 2). Verify with unit tests for every Cell status feedback and Direction arrows scenario (the `carte`/`radar` fixture, a double letter, a found letter, a small-board cell with no column word).
 - [x] 2.5 Add `game.ts`: `newGame` and `applyGuess`, following Decision 1 steps 1–6. Verify with unit tests for:
   - one guess filling the row and the column;
-  - locked cells being skipped;
+  - locked cells being judged (flash and ring) while keeping their letter and lock;
   - locks carrying over to the crossing word;
   - completion through crossing locks;
   - every Lives scenario (10 → 9, 3 → 4, 10 → 11, the last life saved);
@@ -67,7 +67,7 @@ Each task produces one file (or a tightly related pair) plus its `*.spec.ts`, an
   - the draft appears in the active row and column, while locked cells keep their letter;
   - the flash shows the status and arrows;
   - outside the active slot there is no centre letter;
-  - green cells persist, and keep the ring they had when they locked.
+  - green cells persist and keep their ring; a guess over one flashes, then joins its ring.
 - [x] 6.3 Add `game.store.ts` (signals: `status`, `mode`, `draft`, `flash`, `message`; `type`/`back`/`enter`/`switchMode`/`newFree`; the 5 s flash timer). Verify with TestBed and fake timers:
   - the flash clears after 5 s and on the first `type`;
   - an invalid guess sets a message and keeps the lives;

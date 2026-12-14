@@ -50,6 +50,8 @@ const RING_AREA = [
     :host(.blank) { border-color: transparent; background: var(--blank); }
     :host(.active) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     :host(.revealed) .letter { color: var(--red); }
+    /* a found letter: a bit smaller and half see-through, so the green shows through it */
+    :host(.found) .letter { font-size: calc(var(--cell) * 0.36); opacity: 0.5; }
     .box {
       display: grid;
       place-items: center;
@@ -97,7 +99,7 @@ export class CellComponent {
   protected readonly hostClass = computed(() => {
     const v = this.view();
     if (v.blank) return 'blank';
-    return [v.status ? `st-${v.status}` : '', v.active ? 'active' : '', v.revealed ? 'revealed' : ''].join(' ');
+    return [v.status ? `st-${v.status}` : '', v.active ? 'active' : '', v.revealed ? 'revealed' : '', v.found ? 'found' : ''].join(' ');
   });
 
   protected readonly label = computed(() => {

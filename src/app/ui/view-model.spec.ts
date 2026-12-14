@@ -20,9 +20,18 @@ describe('toBoardView', () => {
     // "zazzz" locks (0,1) = "a" in row 0; nothing is solved, slot 0 is active again after 3 guesses
     const s = replay(SMALL, ['zazzz', 'zzzzz', 'zzzzz']);
     expect(s.locked[cellOf(0, 1)]).toBe('a');
-    expect(toBoardView(s, 'co', none).cells[cellOf(0, 1)]).toMatchObject({ letter: 'o', status: 'green' });
-    expect(toBoardView(s, 'c', none).cells[cellOf(0, 1)]).toMatchObject({ letter: 'a', status: 'green' });
-    expect(toBoardView(s, '', none).cells[cellOf(0, 1)]).toMatchObject({ letter: 'a', status: 'green' });
+    expect(toBoardView(s, 'co', none).cells[cellOf(0, 1)]).toMatchObject({ letter: 'o', status: 'green', found: false });
+    expect(toBoardView(s, 'c', none).cells[cellOf(0, 1)]).toMatchObject({ letter: 'a', status: 'green', found: true });
+    expect(toBoardView(s, '', none).cells[cellOf(0, 1)]).toMatchObject({ letter: 'a', status: 'green', found: true });
+  });
+
+  it('flashes a guess over a locked cell, then shows it green again with the new ring entry', () => {
+    const s0 = replay(SMALL, ['zazzz', 'zzzzz', 'zzzzz']); // locks (0,1) = a; slot 0 active again
+    const { state, flashes } = applyGuess(s0, 'zzzzz');
+    expect(toBoardView(state, '', flashes).cells[cellOf(0, 1)]).toMatchObject({ letter: 'z', status: 'black' });
+    const after = toBoardView(state, '', none).cells[cellOf(0, 1)];
+    expect(after).toMatchObject({ letter: 'a', status: 'green' });
+    expect(after.ring.at(-1)).toMatchObject({ letter: 'z', status: 'black', box: 3 });
   });
 
   it('does not write the draft over a solved word of the slot', () => {

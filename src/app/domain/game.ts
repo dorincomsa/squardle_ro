@@ -17,7 +17,7 @@ export interface GameState {
   readonly slot: number;
   /** Locked (green) letter per cell, or null. */
   readonly locked: readonly (string | null)[];
-  /** Earlier non-green verdicts per cell, oldest first, from the last RING_MAX guesses only. */
+  /** Earlier non-green verdicts per cell (locked cells included), oldest first, from the last RING_MAX guesses only. */
   readonly rings: readonly (readonly RingMark[])[];
   /** Per line (rows, then columns): all five cells locked. */
   readonly solved: readonly boolean[];
@@ -27,7 +27,7 @@ export interface GameState {
 
 export interface GuessOutcome {
   readonly state: GameState;
-  /** Non-green verdicts of this guess, by cell (what flashes on the board). */
+  /** Non-green verdicts of this guess, by cell, locked cells included (what flashes on the board). */
   readonly flashes: ReadonlyMap<Cell, Feedback>;
 }
 
@@ -50,29 +50,24 @@ export function applyGuess(state: GameState, word: string): GuessOutcome {
   if (state.outcome !== 'playing') throw new Error('game is over');
   const g = geometry(state.puzzle.layout);
 
-  // 1. Target cells: unlocked cells of the slot's unsolved lines (diagonal once).
+  // 1. Target cells: every cell of the slot's unsolved lines (diagonal once), locked cells included.
   const targets = new Map<Cell, string>();
   for (const line of g.slots[state.slot]) {
     if (state.solved[line]) continue;
-    g.lines[line].cells.forEach((cell, k) => {
-      if (state.locked[cell] === null) targets.set(cell, word[k]);
-    });
+    g.lines[line].cells.forEach((cell, k) => targets.set(cell, word[k]));
   }
 
-  // 2. Judge; lock greens; ring the rest.
+  // 2. Judge; lock greens; ring the rest. A locked cell is judged too, but its letter and lock never change.
   const round = state.guesses.length;
   const oldest = round + 1 - RING_MAX;
   const locked = [...state.locked];
-  // marks are in round order, so only a ring whose first mark is too old needs filtering;
-  // a locked cell gets no new marks, so its ring is kept as it was when it locked
-  const rings = state.rings.map((r, cell) =>
-    state.locked[cell] === null && r.length && r[0].round < oldest ? r.filter((m) => m.round >= oldest) : r,
-  );
+  // marks are in round order, so only a ring whose first mark is too old needs filtering
+  const rings = state.rings.map((r) => (r.length && r[0].round < oldest ? r.filter((m) => m.round >= oldest) : r));
   const flashes = new Map<Cell, Feedback>();
   for (const [cell, letter] of targets) {
     const verdict = judge(state.puzzle, cell, letter, word);
     if (verdict.status === 'green') {
-      locked[cell] = letter;
+      locked[cell] = letter; // a locked cell can only be judged green for its own letter
     } else {
       flashes.set(cell, verdict);
       rings[cell] = [...rings[cell], { ...verdict, round }];

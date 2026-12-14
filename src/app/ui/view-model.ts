@@ -30,6 +30,8 @@ export interface CellView {
   readonly active: boolean;
   /** Letter shown only because the game was lost. */
   readonly revealed: boolean;
+  /** Centre letter is the cell's own locked answer (drawn smaller and faded), not a draft over it. */
+  readonly found: boolean;
 }
 
 export interface BoardView {
@@ -57,7 +59,7 @@ export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<
   }
 
   const cells = Array.from({ length: 25 }, (_, cell): CellView => {
-    const base = { cell, arrowsH: 0, arrowsV: 0, active: active.has(cell), revealed: false };
+    const base = { cell, arrowsH: 0, arrowsV: 0, active: active.has(cell), revealed: false, found: false };
     if (!isLetterCell(g, cell)) return { ...base, blank: true, letter: null, status: null, ring: [] };
 
     const k = draftPos.get(cell);
@@ -67,14 +69,18 @@ export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<
       { letter, status, box: round % RING_MAX, arrowsH: rowCount, arrowsV: colCount }
     ));
 
-    // locked: stays green and keeps its ring; the draft may be written over it (display only)
-    const locked = state.locked[cell];
-    if (locked !== null) return { ...base, blank: false, letter: typed ?? locked, status: 'green', ring };
-
     const shown = { ...base, blank: false, ring };
-    if (state.outcome === 'lost') return { ...shown, letter: answerAt(state.puzzle, cell), status: null, revealed: true };
+    const locked = state.locked[cell];
+    if (locked === null && state.outcome === 'lost') {
+      return { ...shown, letter: answerAt(state.puzzle, cell), status: null, revealed: true };
+    }
+
+    // the flash shows over locked cells too; they return to green when it ends
     const f = flash.get(cell);
     if (f) return { ...shown, letter: f.letter, status: f.status, arrowsH: f.rowCount, arrowsV: f.colCount };
+
+    // locked: stays green; the draft may be written over it (display only)
+    if (locked !== null) return { ...shown, letter: typed ?? locked, status: 'green', found: typed === null };
     return { ...shown, letter: typed, status: null };
   });
 

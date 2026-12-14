@@ -28,11 +28,21 @@ describe('applyGuess (task 2.5)', () => {
     expect(flashes.get(cellOf(0, 0))).toMatchObject({ letter: 'c' });
   });
 
-  it('skips locked cells: no new status or ring entry', () => {
+  it('judges locked cells too: flash and ring entry, letter and lock kept', () => {
     const s = newGame(FULL);
     const locked = [...s.locked];
     locked[cellOf(0, 4)] = 'e';
     const { state, flashes } = applyGuess({ ...s, locked }, 'zzzzz');
+    expect(state.locked[cellOf(0, 4)]).toBe('e');
+    expect(flashes.get(cellOf(0, 4))).toMatchObject({ letter: 'z', status: 'black' });
+    expect(state.rings[cellOf(0, 4)]).toMatchObject([{ letter: 'z', status: 'black', round: 0 }]);
+  });
+
+  it('gives a locked cell no flash or ring entry when the guess repeats its letter', () => {
+    const s = newGame(FULL);
+    const locked = [...s.locked];
+    locked[cellOf(0, 4)] = 'e';
+    const { state, flashes } = applyGuess({ ...s, locked }, 'zzzze');
     expect(state.locked[cellOf(0, 4)]).toBe('e');
     expect(flashes.has(cellOf(0, 4))).toBe(false);
     expect(state.rings[cellOf(0, 4)]).toEqual([]);
@@ -41,8 +51,8 @@ describe('applyGuess (task 2.5)', () => {
   it('applies the guess only to the unsolved word of the slot', () => {
     const s = withLocked(FULL, [2], { slot: 2 }); // row 3 solved, slot 3 active
     const { flashes } = applyGuess(s, 'zzzzz');
-    const col3 = geometry('full').lines[7].cells.filter((c) => c !== cellOf(2, 2));
-    expect([...flashes.keys()].sort((a, b) => a - b)).toEqual(col3);
+    // the whole of column 3, its locked crossing cell (2,2) included, and nothing of row 3
+    expect([...flashes.keys()].sort((a, b) => a - b)).toEqual(geometry('full').lines[7].cells);
   });
 
   it('carries a lock over to the crossing word', () => {
@@ -110,14 +120,14 @@ describe('applyGuess (task 2.5)', () => {
     expect(ring.map((m) => m.letter).join('')).toBe('klmn');
   });
 
-  it('freezes the ring of a locked cell instead of dropping its old marks', () => {
-    let s: GameState = { ...replay(SMALL, ['cabat', 'budai', 'tarot', 'carte']), lives: 100 };
+  it('keeps filling the ring of a locked cell, dropping old marks like any other', () => {
+    let s: GameState = { ...replay(SMALL, ['zzztz']), lives: 100 }; // locks (0,3) = t in row 0 (carte)
     const cell = cellOf(0, 3);
-    expect(s.locked[cell]).not.toBeNull();
-    const ring = s.rings[cell];
-    expect(ring.length).toBeGreaterThan(0);
+    expect(s.locked[cell]).toBe('t');
     for (let i = 0; i < 15; i++) s = applyGuess(s, 'zzzzz').state;
-    expect(s.rings[cell]).toEqual(ring);
+    // row 0 is reached by slot 0 guesses: rounds 3, 6, …, 15; rounds 4..15 remain
+    expect(s.rings[cell].map((m) => m.round)).toEqual([6, 9, 12, 15]);
+    expect(s.locked[cell]).toBe('t');
   });
 
   it('caps flash arrow counts by the guess', () => {
