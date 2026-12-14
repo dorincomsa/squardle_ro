@@ -16,6 +16,20 @@ export interface RingEntry {
   readonly highlight: boolean;
 }
 
+/** A player's note on an empty cell: a letter they know is there (green) or only suspect (blue). */
+export type NoteKind = 'known' | 'guess';
+
+export interface Note {
+  readonly letter: string;
+  readonly kind: NoteKind;
+}
+
+/** The cell picked for noting (right-click) and the kind of note a typed letter makes there. */
+export interface NoteTarget {
+  readonly cell: Cell;
+  readonly kind: NoteKind;
+}
+
 /** Everything a cell draws; computed, never stored. */
 export interface CellView {
   readonly cell: Cell;
@@ -34,6 +48,10 @@ export interface CellView {
   readonly revealed: boolean;
   /** Centre letter is the cell's own locked answer (drawn smaller and faded), not a draft over it. */
   readonly found: boolean;
+  /** Circle drawn behind the centre letter: the player's note on this empty cell. */
+  readonly note: NoteKind | null;
+  /** This cell is the note target: a typed letter becomes a note of this kind here. */
+  readonly noting: NoteKind | null;
 }
 
 export interface BoardView {
@@ -46,12 +64,14 @@ export interface BoardView {
   readonly activeCol: number | null;
 }
 
-/** Pure projection of the game, the typed draft, the current flash and the highlighted letter onto the 25 cells. */
+/** Pure projection of the game, the typed draft, the current flash, the highlighted letter and the notes onto the 25 cells. */
 export function toBoardView(
   state: GameState,
   draft: string,
   flash: ReadonlyMap<Cell, Feedback>,
   highlight: string | null = null,
+  notes: ReadonlyMap<Cell, Note> = new Map(),
+  noting: NoteTarget | null = null,
 ): BoardView {
   const g = geometry(state.puzzle.layout);
   const playing = state.outcome === 'playing';
@@ -70,8 +90,8 @@ export function toBoardView(
   }
 
   const cells = Array.from({ length: 25 }, (_, cell): CellView => {
-    const base = { cell, arrowsH: 0, arrowsV: 0, active: active.has(cell), revealed: false, found: false };
-    if (!isLetterCell(g, cell)) return { ...base, blank: true, letter: null, status: null, ring: [] };
+    const base = { cell, arrowsH: 0, arrowsV: 0, active: active.has(cell), revealed: false, found: false, note: null };
+    if (!isLetterCell(g, cell)) return { ...base, blank: true, letter: null, status: null, ring: [], noting: null };
 
     const k = draftPos.get(cell);
     const typed = k === undefined ? null : (draft[k] ?? null);
@@ -80,8 +100,9 @@ export function toBoardView(
       { letter, status, box: round % RING_MAX, arrowsH: rowCount, arrowsV: colCount, highlight: letter === highlight }
     ));
 
-    const shown = { ...base, blank: false, ring };
     const locked = state.locked[cell];
+    const target = playing && locked === null && noting?.cell === cell ? noting.kind : null;
+    const shown = { ...base, blank: false, ring, noting: target };
     if (locked === null && state.outcome === 'lost') {
       return { ...shown, letter: answerAt(state.puzzle, cell), status: null, revealed: true };
     }
@@ -92,6 +113,10 @@ export function toBoardView(
 
     // locked: stays green; the draft may be written over it (display only)
     if (locked !== null) return { ...shown, letter: typed ?? locked, status: 'green', found: typed === null };
+
+    // a note on an empty cell: a draft letter hides it, except while the cell is being noted
+    const note = notes.get(cell);
+    if (note && (target || typed === null)) return { ...shown, letter: note.letter, status: null, note: note.kind };
     return { ...shown, letter: typed, status: null };
   });
 

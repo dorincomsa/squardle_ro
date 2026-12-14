@@ -86,6 +86,41 @@ describe('App', () => {
     expect(store.highlight()).toBeNull();
   });
 
+  it('notes through right-clicks on a cell; a click or right-click anywhere else ends note mode', async () => {
+    const { store, el, fixture } = await setup();
+    const cell = (n: number) => el.querySelectorAll('app-cell')[n];
+    const rightClick = (target: Element) => target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    const click = (target: Element) => target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const key = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('app-keyboard button')].find((b) => b.textContent!.trim() === label)!;
+    const noteAt11 = async () => {
+      rightClick(cell(11));
+      await fixture.whenStable();
+    };
+
+    await noteAt11();
+    expect(store.noting()).toEqual({ cell: 11, kind: 'known' });
+    expect(cell(11).classList).toContain('noting-known');
+    click(key('e')); // the on-screen keyboard types the note, which ends note mode
+    expect(store.notes().get(11)?.letter).toBe('e');
+    expect(store.noting()).toBeNull();
+
+    await noteAt11();
+    click(cell(11)); // clicking the noted cell keeps note mode
+    expect(store.noting()).not.toBeNull();
+
+    click(el.querySelector('h1')!);
+    expect(store.noting()).toBeNull();
+
+    await noteAt11();
+    rightClick(el.querySelector('h1')!);
+    expect(store.noting()).toBeNull();
+
+    await noteAt11();
+    click(cell(12));
+    expect(store.noting()).toBeNull();
+  });
+
   it('ignores keys with modifiers and while a dialog is open', async () => {
     const { store, el } = await setup();
     press('a', { ctrlKey: true });

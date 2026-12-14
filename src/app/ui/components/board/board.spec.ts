@@ -34,6 +34,29 @@ describe('BoardComponent', () => {
     expect(el.querySelectorAll('.mark').length).toBe(0);
   });
 
+  it('moves note mode on at the press of a right mouse button, once; a long press (contextmenu alone) too', async () => {
+    const fixture = TestBed.createComponent(BoardComponent);
+    fixture.componentRef.setInput('board', toBoardView(newGame(SMALL), '', new Map()));
+    await fixture.whenStable();
+    const notes: number[] = [];
+    fixture.componentInstance.note.subscribe((c) => notes.push(c));
+    const cell = (fixture.nativeElement as HTMLElement).querySelectorAll('app-cell')[11];
+    const menu = () => new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+
+    cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2, pointerType: 'mouse' }));
+    expect(notes).toEqual([11]); // on press, before the menu event
+    const afterPress = menu();
+    cell.dispatchEvent(afterPress);
+    expect(notes).toEqual([11]);
+    expect(afterPress.defaultPrevented).toBe(true);
+
+    cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+    expect(notes).toEqual([11]); // a left press is not a note
+    cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'touch' }));
+    cell.dispatchEvent(menu()); // long press
+    expect(notes).toEqual([11, 11]);
+  });
+
   it('renders 25 letter cells for the full layout', async () => {
     const el = await render(FULL);
     expect(el.querySelectorAll('app-cell:not(.blank)').length).toBe(25);

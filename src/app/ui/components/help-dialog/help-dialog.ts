@@ -19,6 +19,7 @@ import { closeDialog, openDialog } from '../dialog';
       </ul>
       <p>{{ t.arrows }}</p>
       <p>{{ t.ring }}</p>
+      <p>{{ t.notes }}</p>
       <p>{{ t.lives }}</p>
       <p>{{ t.input }}</p>
       <button type="button" (click)="close()">{{ s.close }}</button>

@@ -18,6 +18,9 @@
   --white: #ffffff;
   --black: #2b2b2e;
   --on-green: #ffffff;
+  /* note circles: green = known letter, blue = guess */
+  --blue: #3b78d8;
+  --on-blue: #ffffff;
   --on-orange: #1d1d1f;
   --on-yellow: #1d1d1f;
   --on-red: #ffffff;

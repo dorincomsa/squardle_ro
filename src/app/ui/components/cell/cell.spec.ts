@@ -5,6 +5,7 @@ import globalCss from '../../../../styles.css' with { loader: 'text' };
 
 const base: CellView = {
   cell: 0, blank: false, letter: null, status: null, arrowsH: 0, arrowsV: 0, ring: [], active: false, revealed: false, found: false,
+  note: null, noting: null,
 };
 
 async function render(view: CellView): Promise<HTMLElement> {
@@ -70,6 +71,25 @@ describe('CellComponent', () => {
     expect(found.opacity).toBe('0.5');
     expect(typed.opacity).not.toBe('0.5');
     expect(found.fontSize).not.toBe(typed.fontSize);
+  });
+
+  it('draws a note as a circle behind the letter, and frames the note target', async () => {
+    const known = await render({ ...base, letter: 'a', note: 'known', noting: 'known' });
+    expect(known.classList).toContain('note-known');
+    expect(known.classList).toContain('noting-known');
+    expect(known.querySelector('.note')).not.toBeNull();
+    expect(known.getAttribute('aria-label')).toContain('a');
+    const guess = await render({ ...base, letter: 'b', note: 'guess' });
+    expect(guess.classList).toContain('note-guess');
+    expect(guess.classList).not.toContain('noting-guess');
+    expect((await render({ ...base, letter: 'c' })).querySelector('.note')).toBeNull();
+  });
+
+  it('draws a note letter at half opacity, and other letters opaque', async () => {
+    const opacity = async (view: CellView) => getComputedStyle((await render(view)).querySelector('.letter')!).opacity;
+    expect(await opacity({ ...base, letter: 'a', note: 'guess' })).toBe('0.5');
+    expect(await opacity({ ...base, letter: 'a', note: 'known' })).toBe('0.5');
+    expect(await opacity({ ...base, letter: 'a' })).not.toBe('0.5');
   });
 
   it('renders nothing inside a blank cell', async () => {

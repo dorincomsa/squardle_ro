@@ -22,9 +22,10 @@ import { S, TITLE } from './ui/strings.ro';
   ],
   host: {
     '(document:keydown)': 'onKeydown($event)',
-    // any click (or right-click outside the keyboard letters) ends a letter highlight
-    '(document:click)': 'store.clearHighlight()',
-    '(document:contextmenu)': 'store.clearHighlight()',
+    // any click (or right-click outside the keyboard letters) ends a letter highlight;
+    // a click or right-click anywhere else than the keyboard and the noted cell ends note mode
+    '(document:click)': 'onClick($event)',
+    '(document:contextmenu)': 'onClick($event)',
   },
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -51,6 +52,13 @@ export class App {
     void this.store.init();
   }
 
+  /** A click or right-click that reached the document (right-clicks on cells and keyboard letters stop before it). */
+  protected onClick(e: Event): void {
+    this.store.clearHighlight();
+    // the on-screen keyboard types the note; clicking the noted cell itself keeps it
+    if (!(e.target instanceof Element && e.target.closest('app-keyboard, app-cell.noting'))) this.store.endNoting();
+  }
+
   protected onKeydown(e: KeyboardEvent): void {
     this.store.clearHighlight();
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -60,6 +68,8 @@ export class App {
     } else if (e.key === 'Backspace') {
       e.preventDefault();
       this.store.back();
+    } else if (e.key === 'Escape') {
+      this.store.endNoting();
     } else if (e.key.length === 1) {
       this.store.type(e.key);
     }

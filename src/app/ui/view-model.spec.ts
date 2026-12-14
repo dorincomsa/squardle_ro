@@ -151,6 +151,41 @@ describe('toBoardView', () => {
     });
   });
 
+  describe('notes', () => {
+    const notes = new Map([
+      [cellOf(0, 1), { letter: 'a', kind: 'known' as const }],
+      [cellOf(0, 2), { letter: 'r', kind: 'guess' as const }],
+      [cellOf(2, 1), { letter: 'u', kind: 'guess' as const }],
+    ]);
+
+    it('shows a note on an empty cell as its letter on a circle', () => {
+      const v = toBoardView(newGame(SMALL), '', none, null, notes).cells;
+      expect(v[cellOf(0, 1)]).toMatchObject({ letter: 'a', note: 'known', status: null });
+      expect(v[cellOf(2, 1)]).toMatchObject({ letter: 'u', note: 'guess' });
+      expect(v[cellOf(0, 3)]).toMatchObject({ letter: null, note: null });
+    });
+
+    it('lets the draft hide a note of either kind', () => {
+      const v = toBoardView(newGame(SMALL), 'zyx', none, null, notes).cells;
+      expect(v[cellOf(0, 1)]).toMatchObject({ letter: 'y', note: null });
+      expect(v[cellOf(0, 2)]).toMatchObject({ letter: 'x', note: null });
+    });
+
+    it('shows the note target over the draft, framed in its mode', () => {
+      const noting = { cell: cellOf(0, 2), kind: 'guess' as const };
+      const v = toBoardView(newGame(SMALL), 'zyx', none, null, notes, noting).cells;
+      expect(v[cellOf(0, 2)]).toMatchObject({ letter: 'r', note: 'guess', noting: 'guess' });
+      expect(v[cellOf(0, 1)].noting).toBeNull();
+    });
+
+    it('hides notes on locked cells and during the flash', () => {
+      const s = replay(SMALL, ['zazzz', 'zzzzz', 'zzzzz']); // locks (0,1) = a
+      expect(toBoardView(s, '', none, null, notes).cells[cellOf(0, 1)]).toMatchObject({ letter: 'a', note: null, found: true });
+      const { state, flashes } = applyGuess(newGame(SMALL), 'zzzzz');
+      expect(toBoardView(state, '', flashes, null, notes).cells[cellOf(0, 2)]).toMatchObject({ letter: 'z', note: null });
+    });
+  });
+
   it('reveals every answer after a loss, even under the last flash', () => {
     const { state, flashes } = applyGuess(replay(FULL, Array(9).fill('zzzzz')), 'zzzzz');
     expect(state.outcome).toBe('lost');

@@ -103,6 +103,76 @@ describe('GameStore', () => {
     expect(store.game()).toEqual(daily);
   });
 
+  describe('notes', () => {
+    const cell = 11; // (2,1): a letter cell on both layouts, outside the first slot
+
+    it('cycles default → known → guess → default on right-clicks of one cell', async () => {
+      const store = await setup();
+      store.cycleNote(cell);
+      expect(store.noting()).toEqual({ cell, kind: 'known' });
+      store.cycleNote(cell);
+      expect(store.noting()).toEqual({ cell, kind: 'guess' });
+      store.cycleNote(cell);
+      expect(store.noting()).toBeNull();
+      store.cycleNote(cell);
+      store.cycleNote(cell + 1);
+      expect(store.noting()).toEqual({ cell: cell + 1, kind: 'known' });
+    });
+
+    it('in note mode, a letter writes only the target cell, Backspace erases it, and both end note mode; so does Enter', async () => {
+      const store = await setup();
+      store.type('a');
+      store.cycleNote(cell);
+      store.type('e');
+      expect(store.notes().get(cell)).toEqual({ letter: 'e', kind: 'known' });
+      expect(store.noting()).toBeNull();
+      expect(store.draft()).toBe('a');
+      store.cycleNote(cell);
+      store.cycleNote(cell);
+      store.type('t');
+      expect(store.notes().get(cell)).toEqual({ letter: 't', kind: 'guess' });
+      store.cycleNote(cell);
+      store.back();
+      expect(store.notes().has(cell)).toBe(false);
+      expect(store.noting()).toBeNull();
+      expect(store.draft()).toBe('a');
+
+      store.cycleNote(cell);
+      store.type('t');
+      expect(store.noting()).toBeNull();
+      store.cycleNote(cell);
+      store.enter();
+      expect(store.noting()).toBeNull();
+      expect(store.game()!.guesses).toEqual([]); // Enter left note mode, it did not submit
+      store.type('b');
+      expect(store.draft()).toBe('ab');
+      expect(store.notes().get(cell)?.letter).toBe('t');
+    });
+
+    it('ignores blank cells', async () => {
+      const store = await setup();
+      store.cycleNote(6); // (1,1) is blank on the small (Daily) layout
+      expect(store.noting()).toBeNull();
+    });
+
+    it('keeps notes per game: back after switching modes, gone in a new Free game', async () => {
+      const store = await setup();
+      store.cycleNote(cell);
+      store.type('x');
+      store.switchMode('weekly');
+      expect(store.notes().size).toBe(0);
+      expect(store.noting()).toBeNull();
+      store.switchMode('daily');
+      expect(store.notes().get(cell)?.letter).toBe('x');
+
+      store.newFree('small');
+      store.cycleNote(cell);
+      store.type('y');
+      store.newFree('small');
+      expect(store.notes().size).toBe(0);
+    });
+  });
+
   it('reports the next puzzle time for scheduled modes only', async () => {
     const store = await setup();
     expect(store.nextPuzzleAt()).toBe(new Date(2026, 11, 14).getTime());

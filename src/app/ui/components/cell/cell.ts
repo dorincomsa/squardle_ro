@@ -26,6 +26,7 @@ const RING_AREA = [
       <span class="mid" [class.arrows]="v.arrowsH || v.arrowsV">
         @if (v.arrowsV) { <span class="arr up">@for (a of arrows('▲', v.arrowsV); track $index) {<i>{{ a }}</i>}</span> }
         @if (v.arrowsH) { <span class="arr left">@for (a of arrows('◀', v.arrowsH); track $index) {<i>{{ a }}</i>}</span> }
+        @if (v.note) { <span class="note"></span> }
         <span class="letter">{{ v.letter }}</span>
         @if (v.arrowsH) { <span class="arr right">@for (a of arrows('▶', v.arrowsH); track $index) {<i>{{ a }}</i>}</span> }
         @if (v.arrowsV) { <span class="arr down">@for (a of arrows('▼', v.arrowsV); track $index) {<i>{{ a }}</i>}</span> }
@@ -85,6 +86,15 @@ const RING_AREA = [
       place-items: center;
       overflow: visible;
     }
+    /* the player's note: a coloured circle behind the centre letter (green = known, blue = guess); its letter is
+       half see-through, like a found one */
+    .note { grid-area: 2 / 2; width: calc(var(--cell) * 0.46); height: calc(var(--cell) * 0.46); border-radius: 50%; background: var(--note-bg); }
+    :host(.note-known) { --note-bg: var(--green); --note-fg: var(--on-green); }
+    :host(.note-guess) { --note-bg: var(--blue); --note-fg: var(--on-blue); }
+    :host(.note-known) .letter, :host(.note-guess) .letter { color: var(--note-fg); font-size: calc(var(--cell) * 0.32); opacity: 0.5; }
+    /* the note target: a dashed frame in the colour of the note mode */
+    :host(.noting-known) { outline: 2px dashed var(--green); outline-offset: -2px; }
+    :host(.noting-guess) { outline: 2px dashed var(--blue); outline-offset: -2px; }
     .letter { grid-area: 2 / 2; font-size: calc(var(--cell) * 0.42); font-weight: 700; line-height: 1; }
     .arrows .letter { font-size: calc(var(--cell) * 0.3); }
     .arr { font-size: calc(var(--cell) * 0.14); line-height: 1; display: flex; }
@@ -102,12 +112,17 @@ export class CellComponent {
   protected readonly hostClass = computed(() => {
     const v = this.view();
     if (v.blank) return 'blank';
-    return [v.status ? `st-${v.status}` : '', v.active ? 'active' : '', v.revealed ? 'revealed' : '', v.found ? 'found' : ''].join(' ');
+    return [
+      v.status ? `st-${v.status}` : '', v.active ? 'active' : '', v.revealed ? 'revealed' : '', v.found ? 'found' : '',
+      v.note ? `note-${v.note}` : '', v.noting ? `noting noting-${v.noting}` : '',
+    ].join(' ');
   });
 
   protected readonly label = computed(() => {
     const v = this.view();
-    return v.blank ? null : [v.letter ?? '', v.status ? S.statusNames[v.status] : ''].join(' ').trim() || null;
+    if (v.blank) return null;
+    const parts = [v.letter ?? '', v.status ? S.statusNames[v.status] : '', v.note ? S.noteNames[v.note] : ''];
+    return parts.join(' ').trim() || null;
   });
 
   protected arrows(glyph: string, n: number): string[] {

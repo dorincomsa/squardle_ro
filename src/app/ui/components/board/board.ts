@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import type { Cell } from '../../../domain/rules';
 import type { BoardView } from '../../view-model';
 import { CellComponent } from '../cell/cell';
 
@@ -19,7 +20,12 @@ import { CellComponent } from '../cell/cell';
       <i class="mark col" aria-hidden="true" [style.grid-area]="'1 / ' + (board().activeCol! + 2)"></i>
     }
     @for (c of board().cells; track c.cell) {
-      <app-cell [view]="c" [style.grid-area]="area(c.cell)" />
+      <app-cell
+        [view]="c"
+        [style.grid-area]="area(c.cell)"
+        (pointerdown)="onPress($event, c.cell)"
+        (contextmenu)="onMenu($event, c.cell)"
+      />
     }
   `,
   styles: `
@@ -36,6 +42,28 @@ import { CellComponent } from '../cell/cell';
 })
 export class BoardComponent {
   readonly board = input.required<BoardView>();
+  /** Right-click (or long press) on a cell: move its note mode on. */
+  readonly note = output<Cell>();
+  /** The last press was a right mouse button, already handled: its contextmenu must not move the mode on again. */
+  private rightPressed = false;
+
+  /**
+   * A mouse right-click acts on press: the contextmenu event comes only on release on Windows, and later still
+   * when the browser first checks for a mouse gesture.
+   */
+  protected onPress(e: PointerEvent, cell: Cell): void {
+    this.rightPressed = e.pointerType === 'mouse' && e.button === 2;
+    if (this.rightPressed) this.note.emit(cell);
+  }
+
+  /** Long press on a touch screen (or a right-click whose press was not seen). */
+  protected onMenu(e: Event, cell: Cell): void {
+    // no browser menu, and the document must not see it (a right-click anywhere else ends note mode)
+    e.preventDefault();
+    e.stopPropagation();
+    if (this.rightPressed) this.rightPressed = false;
+    else this.note.emit(cell);
+  }
 
   /** Grid area of a cell: rows and columns 2..6 (1 is the arrow strip). */
   protected area(cell: number): string {
