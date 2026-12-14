@@ -31,7 +31,12 @@
           </div>
         </div>
         @if (game.outcome === 'playing') {
-          <app-keyboard [colors]="store.board()!.keyColors" (key)="onKey($event)" />
+          <app-keyboard
+            [colors]="store.board()!.keyColors"
+            [highlight]="store.highlight()"
+            (key)="onKey($event)"
+            (inspect)="store.inspect($event)"
+          />
         } @else {
           <app-result-panel [game]="game" [nextAt]="store.nextPuzzleAt()" (newGame)="openNewGame()" />
         }

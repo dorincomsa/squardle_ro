@@ -5,6 +5,8 @@
   --fg: #1d1d1f;
   --muted: #6b6b70;
   --surface: #ffffff;
+  /* cells of the active row and column: the surface, a shade off */
+  --surface-active: #ecebe7;
   --line: #c9c8c4;
   --accent: #3b6fd8;
   --blank: transparent;
@@ -23,10 +25,11 @@
   --on-black: #ffffff;
   --box-border: #8a8986;
 
-  /* one board cell: 5 cells + gaps fit a 360 px screen; caps at 84 px */
+  /* one board cell: 5 cells + gaps + the arrow strips on both sides fit a 360 px screen; caps at 84 px */
   --gap: 4px;
   --pad: 8px;
-  --cell: min(84px, calc((100vw - 2 * var(--pad) - 4 * var(--gap)) / 5));
+  --mark: 12px;
+  --cell: min(84px, calc((100vw - 2 * var(--pad) - 6 * var(--gap) - 2 * var(--mark)) / 5));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,6 +38,7 @@
     --fg: #ececee;
     --muted: #9a9aa0;
     --surface: #222226;
+    --surface-active: #34343a;
     --line: #3b3b40;
     --accent: #7aa2ff;
     --white: #f2f2f2;

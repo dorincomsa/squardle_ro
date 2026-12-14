@@ -31,16 +31,16 @@ describe('CellComponent', () => {
 
   it('draws the ring with status boxes; white and black boxes have borders', async () => {
     const ring = [
-      { letter: 'e', status: 'yellow' as const, box: 1, arrowsH: 0, arrowsV: 0 },
-      { letter: 's', status: 'black' as const, box: 4, arrowsH: 0, arrowsV: 0 },
-      { letter: 'o', status: 'white' as const, box: 11, arrowsH: 0, arrowsV: 0 },
+      { letter: 'e', status: 'yellow' as const, box: 1, arrowsH: 0, arrowsV: 0, highlight: false },
+      { letter: 's', status: 'black' as const, box: 4, arrowsH: 0, arrowsV: 0, highlight: true },
+      { letter: 'o', status: 'white' as const, box: 11, arrowsH: 0, arrowsV: 0, highlight: false },
     ];
     const style = Object.assign(document.createElement('style'), { textContent: globalCss });
     document.head.append(style);
     const el = await render({ ...base, ring });
     const boxes = [...el.querySelectorAll<HTMLElement>('.box')];
     expect(boxes.map((b) => b.textContent)).toEqual(['e', 's', 'o']);
-    expect(boxes.map((b) => b.className)).toEqual(['box st-yellow', 'box st-black', 'box st-white']);
+    expect(boxes.map((b) => b.className)).toEqual(['box st-yellow', 'box st-black hl', 'box st-white']);
     // box 1 = top row, 2nd column; box 4 = right column, 2nd row; box 11 = left column, 2nd row
     expect(boxes.map((b) => b.style.gridArea)).toEqual(['1 / 2', '2 / 4', '2 / 1']);
     const border = (b: HTMLElement) => getComputedStyle(b).borderTopStyle;
@@ -50,8 +50,8 @@ describe('CellComponent', () => {
 
   it('keeps the arrows on a ring box, against its edges', async () => {
     const ring = [
-      { letter: 'a', status: 'orange' as const, box: 0, arrowsH: 2, arrowsV: 1 },
-      { letter: 'b', status: 'white' as const, box: 1, arrowsH: 0, arrowsV: 0 },
+      { letter: 'a', status: 'orange' as const, box: 0, arrowsH: 2, arrowsV: 1, highlight: false },
+      { letter: 'b', status: 'white' as const, box: 1, arrowsH: 0, arrowsV: 0, highlight: false },
     ];
     const el = await render({ ...base, ring });
     const [orange, white] = [...el.querySelectorAll<HTMLElement>('.box')];

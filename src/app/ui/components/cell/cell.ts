@@ -21,7 +21,7 @@ const RING_AREA = [
     @let v = view();
     @if (!v.blank) {
       @for (e of v.ring; track e.box) {
-        <span class="box st-{{ e.status }}" [style.grid-area]="area[e.box]">{{ e.letter }}@if (e.arrowsV) {<span class="edge n">@for (_ of count(e.arrowsV); track $index) {<i></i>}</span><span class="edge s">@for (_ of count(e.arrowsV); track $index) {<i></i>}</span>}@if (e.arrowsH) {<span class="edge w">@for (_ of count(e.arrowsH); track $index) {<i></i>}</span><span class="edge e">@for (_ of count(e.arrowsH); track $index) {<i></i>}</span>}</span>
+        <span class="box st-{{ e.status }}" [class.hl]="e.highlight" [style.grid-area]="area[e.box]">{{ e.letter }}@if (e.arrowsV) {<span class="edge n">@for (_ of count(e.arrowsV); track $index) {<i></i>}</span><span class="edge s">@for (_ of count(e.arrowsV); track $index) {<i></i>}</span>}@if (e.arrowsH) {<span class="edge w">@for (_ of count(e.arrowsH); track $index) {<i></i>}</span><span class="edge e">@for (_ of count(e.arrowsH); track $index) {<i></i>}</span>}</span>
       }
       <span class="mid" [class.arrows]="v.arrowsH || v.arrowsV">
         @if (v.arrowsV) { <span class="arr up">@for (a of arrows('▲', v.arrowsV); track $index) {<i>{{ a }}</i>}</span> }
@@ -38,17 +38,18 @@ const RING_AREA = [
       grid-template: repeat(4, 1fr) / repeat(4, 1fr);
       width: var(--cell);
       height: var(--cell);
-      padding: 2px;
+      padding: 4px;
       gap: 1px;
-      border: 2px solid var(--line);
+      /* no outline: cells stand on their background; also overrides the border of the global .st-white/.st-black */
+      border: 0;
       border-radius: 6px;
       background: var(--st-bg, var(--surface));
       color: var(--st-fg, inherit);
       text-transform: uppercase;
       user-select: none;
     }
-    :host(.blank) { border-color: transparent; background: var(--blank); }
-    :host(.active) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    :host(.blank) { background: var(--blank); }
+    :host(.active) { background: var(--st-bg, var(--surface-active)); }
     :host(.revealed) .letter { color: var(--red); }
     /* a found letter: a bit smaller and half see-through, so the green shows through it */
     :host(.found) .letter { font-size: calc(var(--cell) * 0.36); opacity: 0.5; }
@@ -62,6 +63,8 @@ const RING_AREA = [
       box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22);
       position: relative;
     }
+    /* ring entries of the letter picked on the keyboard */
+    .box.hl { z-index: 1; outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
     /* ring arrows: small triangles flush against the box's edges, clear of the letter */
     .edge { position: absolute; display: flex; gap: 1px; justify-content: center; align-items: center; pointer-events: none; }
     .edge.n { top: 0; inset-inline: 0; }

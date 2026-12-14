@@ -20,7 +20,12 @@ import { S, TITLE } from './ui/strings.ro';
     BoardComponent, HelpDialogComponent, KeyboardComponent, ModeTabsComponent,
     NewGameDialogComponent, ResultPanelComponent, StatusBarComponent, ToastComponent,
   ],
-  host: { '(document:keydown)': 'onKeydown($event)' },
+  host: {
+    '(document:keydown)': 'onKeydown($event)',
+    // any click (or right-click outside the keyboard letters) ends a letter highlight
+    '(document:click)': 'store.clearHighlight()',
+    '(document:contextmenu)': 'store.clearHighlight()',
+  },
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -47,6 +52,7 @@ export class App {
   }
 
   protected onKeydown(e: KeyboardEvent): void {
+    this.store.clearHighlight();
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (e.key === 'Enter') {
       e.preventDefault();

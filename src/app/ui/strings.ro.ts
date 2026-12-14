@@ -88,7 +88,7 @@ export const S = {
     } satisfies Record<Status, string>,
     arrows: 'Săgețile arată de câte ori apare litera în rând (◀ ▶) și în coloană (▲ ▼).',
     ring:
-      'Literele încercate mai devreme într-o căsuță apar mici, pe margine, în culoarea primită. Fiecare încercare are locul ei pe margine, în sensul acelor de ceasornic din colțul din stânga sus: încercarea 1 în prima căsuță, încercarea 2 în a doua și așa mai departe. După 12 încercări, numărătoarea o ia de la capăt.',
+      'Literele încercate mai devreme într-o căsuță apar mici, pe margine, în culoarea primită. Fiecare încercare are locul ei pe margine, în sensul acelor de ceasornic din colțul din stânga sus: încercarea 1 în prima căsuță, încercarea 2 în a doua și așa mai departe. După 12 încercări, numărătoarea o ia de la capăt. Click dreapta (sau apăsare lungă) pe o literă de pe tastatură îți arată unde ai mai încercat-o.',
     lives:
       'Începi cu 10 vieți. Fiecare încercare costă o viață, iar fiecare cuvânt completat îți dă una înapoi. Câștigi când toate cuvintele sunt completate și pierzi când rămâi fără vieți.',
     input: 'Scrie fără diacritice: ă, â → a, î → i, ș → s, ț → t.',

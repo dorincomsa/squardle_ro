@@ -56,6 +56,36 @@ describe('App', () => {
     expect(el.querySelector('.play .lives .count')!.textContent).toBe('9');
   });
 
+  it('highlights ring letters on a right-click of a key, and any other action clears it', async () => {
+    const { store, el, fixture } = await setup();
+    for (const k of 'tunel') press(k);
+    press('Enter');
+    await fixture.whenStable();
+    const key = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('app-keyboard button')].find((b) => b.textContent!.trim() === label)!;
+    const rightClick = (target: Element) => target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    const marked = async () => {
+      await fixture.whenStable();
+      return [...el.querySelectorAll('app-cell .box.hl')].map((b) => b.textContent);
+    };
+    const tBoxes = [...el.querySelectorAll('app-cell .box')].filter((b) => b.textContent === 't').length;
+    expect(tBoxes).toBeGreaterThan(0);
+
+    rightClick(key('t'));
+    expect(await marked()).toEqual(Array(tBoxes).fill('t'));
+    expect(key('t').classList).toContain('hl');
+    el.querySelector('h1')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(await marked()).toEqual([]);
+
+    rightClick(key('t'));
+    rightClick(el.querySelector('h1')!);
+    expect(await marked()).toEqual([]);
+
+    rightClick(key('t'));
+    press('Shift');
+    expect(store.highlight()).toBeNull();
+  });
+
   it('ignores keys with modifiers and while a dialog is open', async () => {
     const { store, el } = await setup();
     press('a', { ctrlKey: true });

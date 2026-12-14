@@ -57,13 +57,23 @@ describe('toBoardView', () => {
     expect(v[cellOf(0, 4)]).toMatchObject({ letter: 't', status: 'orange', arrowsH: 1, arrowsV: 1 });
 
     const after = toBoardView(state, '', none).cells[cellOf(0, 3)];
-    expect(after).toMatchObject({ letter: null, status: null, arrowsH: 0, ring: [{ letter: 'a', status: 'yellow', box: 0, arrowsH: 1, arrowsV: 0 }] });
+    expect(after).toMatchObject({ letter: null, status: null, arrowsH: 0, ring: [{ letter: 'a', status: 'yellow', box: 0, arrowsH: 1, arrowsV: 0, highlight: false }] });
+  });
+
+  it('highlights the ring entries of the picked letter only', () => {
+    const s = replay(SMALL, ['zezzz', 'zzzzz', 'zzzzz', 'zyzzz']); // cell (0,1): e, then y
+    const ring = (h: string | null) => toBoardView(s, '', none, h).cells[cellOf(0, 1)].ring.map((e) => `${e.letter}:${e.highlight}`);
+    expect(ring('e')).toEqual(['e:true', 'y:false']);
+    expect(ring(null)).toEqual(['e:false', 'y:false']);
+    const anyZ = toBoardView(s, '', none, 'z').cells.flatMap((c) => c.ring).filter((e) => e.letter === 'z');
+    expect(anyZ.length).toBeGreaterThan(0);
+    expect(anyZ.every((e) => e.highlight)).toBe(true);
   });
 
   it('puts each ring letter in the box of its guess number', () => {
     // cell (1,2) belongs to column 2 only, so the 1st guess (slot 0) never reaches it
     const s = replay(SMALL, ['zzzzz', 'zzzzz']);
-    expect(toBoardView(s, '', none).cells[cellOf(1, 2)].ring).toEqual([{ letter: 'z', status: 'black', box: 1, arrowsH: 0, arrowsV: 0 }]);
+    expect(toBoardView(s, '', none).cells[cellOf(1, 2)].ring).toEqual([{ letter: 'z', status: 'black', box: 1, arrowsH: 0, arrowsV: 0, highlight: false }]);
   });
 
   it('wraps ring boxes after 12 guesses and drops older letters', () => {
@@ -81,8 +91,19 @@ describe('toBoardView', () => {
     const v = toBoardView(state, '', none).cells;
     expect(v[cellOf(0, 3)]).toMatchObject({ letter: 't', status: 'green' });
     expect(v[cellOf(0, 3)].ring).toEqual(ring.map((m) => ({
-      letter: m.letter, status: m.status, box: m.round % 12, arrowsH: m.rowCount, arrowsV: m.colCount,
+      letter: m.letter, status: m.status, box: m.round % 12, arrowsH: m.rowCount, arrowsV: m.colCount, highlight: false,
     })));
+  });
+
+  it('gives the grid row and column of the active slot for the arrows', () => {
+    expect(toBoardView(newGame(FULL), '', none)).toMatchObject({ activeRow: 0, activeCol: 0 });
+    expect(toBoardView({ ...newGame(FULL), slot: 3 }, '', none)).toMatchObject({ activeRow: 3, activeCol: 3 });
+    // small boards use grid lines 0, 2, 4
+    expect(toBoardView({ ...newGame(SMALL), slot: 1 }, '', none)).toMatchObject({ activeRow: 2, activeCol: 2 });
+    expect(toBoardView({ ...newGame(SMALL), outcome: 'lost' }, '', none)).toMatchObject({ activeRow: null, activeCol: null });
+    // a solved word of the slot gets no arrow: column 0 (cabat) solved, row 0 not
+    const solvedCol = { ...applyGuess(newGame(SMALL), 'cabat').state, slot: 0 };
+    expect(toBoardView(solvedCol, '', none)).toMatchObject({ activeRow: 0, activeCol: null });
   });
 
   it('marks the four blanks of the small layout', () => {

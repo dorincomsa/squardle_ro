@@ -25,6 +25,8 @@ app-keyboard { margin-top: auto; }
 /* board + lives: lives sit under the board, level with its left edge */
 .play { display: flex; flex-direction: column; align-items: flex-start; align-self: center; gap: 6px; }
 .lives {
+  /* level with the first column of cells, past the arrow strip */
+  margin-left: calc(var(--mark) + var(--gap));
   display: flex;
   align-items: center;
   gap: 4px;

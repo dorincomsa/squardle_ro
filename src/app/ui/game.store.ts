@@ -13,7 +13,7 @@ import { toBoardView } from './view-model';
 export const FLASH_MS = 5000;
 export const MESSAGE_MS = 2000;
 
-/** The only mutable UI state: one session per mode, the typed draft, the status flash. */
+/** The only mutable UI state: one session per mode, the typed draft, the status flash, the highlighted letter. */
 @Injectable({ providedIn: 'root' })
 export class GameStore {
   private readonly words = inject(WORD_SOURCE);
@@ -35,12 +35,14 @@ export class GameStore {
   readonly draft = signal('');
   readonly flash = signal<ReadonlyMap<Cell, Feedback>>(new Map());
   readonly message = signal<RejectReason | null>(null);
+  /** Letter whose ring entries are highlighted (picked on the keyboard), or null. */
+  readonly highlight = signal<string | null>(null);
   /** Period id of the current Daily/Weekly game ("2026-12-13", "2026-W50"); '' in Free mode. */
   readonly periodId = signal('');
 
   readonly board = computed(() => {
     const game = this.game();
-    return game && toBoardView(game, this.draft(), this.flash());
+    return game && toBoardView(game, this.draft(), this.flash(), this.highlight());
   });
   readonly playing = computed(() => this.game()?.outcome === 'playing');
   /** Epoch ms of the next Daily/Weekly puzzle (recomputed when the game changes); null in Free mode. */
@@ -65,7 +67,17 @@ export class GameStore {
     }
   }
 
+  /** Highlights every ring entry of this letter, until the next action. */
+  inspect(letter: string): void {
+    this.highlight.set(letter);
+  }
+
+  clearHighlight(): void {
+    this.highlight.set(null);
+  }
+
   type(key: string): void {
+    this.clearHighlight();
     const letter = normalizeInput(key);
     if (letter.length !== 1 || !this.playing()) return;
     this.clearFlash();
@@ -73,10 +85,12 @@ export class GameStore {
   }
 
   back(): void {
+    this.clearHighlight();
     if (this.playing()) this.draft.update((d) => d.slice(0, -1));
   }
 
   enter(): void {
+    this.clearHighlight();
     const session = this.sessions.get(this.mode());
     if (!session || !this.playing()) return;
     const result = session.submit(this.draft());
@@ -92,6 +106,7 @@ export class GameStore {
   }
 
   switchMode(mode: Mode): void {
+    this.clearHighlight();
     this.clearFlash();
     this.draft.set('');
     this.message.set(null);

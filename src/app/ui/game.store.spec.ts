@@ -52,6 +52,16 @@ describe('GameStore', () => {
     expect(store.draft()).toBe('a');
   });
 
+  it('highlights a letter until the next action', async () => {
+    const store = await setup();
+    for (const act of [() => store.type('a'), () => store.back(), () => store.enter(), () => store.switchMode('weekly')]) {
+      store.inspect('e');
+      expect(store.highlight()).toBe('e');
+      act();
+      expect(store.highlight()).toBeNull();
+    }
+  });
+
   it('rejects an invalid guess with a message and keeps the lives', async () => {
     const store = await setup();
     typeWord(store, 'zzzzz');

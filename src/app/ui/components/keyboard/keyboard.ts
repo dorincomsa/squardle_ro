@@ -10,7 +10,10 @@ const ROWS: readonly (readonly Key[])[] = [
   ['enter', ...'zxcvbnm', 'back'],
 ];
 
-/** On-screen keyboard: emits keys; letter keys take the colours they are given (see view-model keyColors). */
+/**
+ * On-screen keyboard: emits keys; letter keys take the colours they are given (see view-model keyColors).
+ * A right-click (or long press) on a letter emits it as `inspect` instead, and marks the key as highlighted.
+ */
 @Component({
   selector: 'app-keyboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +29,13 @@ const ROWS: readonly (readonly Key[])[] = [
               <button type="button" class="wide" [attr.aria-label]="s.backLabel" (click)="key.emit(k)">{{ s.back }}</button>
             }
             @default {
-              <button type="button" [class]="colors().has(k) ? 'st-' + colors().get(k) : ''" (click)="key.emit(k)">{{ k }}</button>
+              <button
+                type="button"
+                [class]="colors().has(k) ? 'st-' + colors().get(k) : ''"
+                [class.hl]="highlight() === k"
+                (click)="key.emit(k)"
+                (contextmenu)="onInspect($event, k)"
+              >{{ k }}</button>
             }
           }
         }
@@ -50,11 +59,21 @@ const ROWS: readonly (readonly Key[])[] = [
       touch-action: manipulation;
     }
     .wide { flex-grow: 1.6; font-size: 0.8rem; }
+    .hl { outline: 3px solid var(--accent); outline-offset: -3px; }
   `,
 })
 export class KeyboardComponent {
   readonly colors = input<ReadonlyMap<string, Status>>(new Map());
+  readonly highlight = input<string | null>(null);
   readonly key = output<Key>();
+  readonly inspect = output<string>();
   protected readonly rows = ROWS;
   protected readonly s = S.keys;
+
+  protected onInspect(e: Event, letter: string): void {
+    // no browser menu, and the document must not see it (a right-click anywhere else clears the highlight)
+    e.preventDefault();
+    e.stopPropagation();
+    this.inspect.emit(letter);
+  }
 }

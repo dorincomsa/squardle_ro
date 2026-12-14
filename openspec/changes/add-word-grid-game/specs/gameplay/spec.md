@@ -19,7 +19,7 @@ A game SHALL start with slot 1 active. After each accepted guess, the next slot 
 
 #### Scenario: Active slot is visible
 - **WHEN** a slot is active
-- **THEN** the board SHALL highlight that slot's row and column
+- **THEN** the board SHALL highlight that slot's row and column with a slightly lighter cell background (no border), and show an arrow left of the row and above the column, pointing at them (only at a word that is not yet complete)
 
 ### Requirement: Guess entry
 The player SHALL enter a guess as 5 letters, using either the on-screen keyboard (a–z, Enter, Backspace) or a physical keyboard. Letters with diacritics SHALL be normalised before use: ă and â become a, î becomes i, ș/ş becomes s, ț/ţ becomes t. Uppercase input is treated as lowercase.
@@ -232,6 +232,17 @@ The on-screen keyboard SHALL colour each letter key by what the rings prove for 
 #### Scenario: White key
 - **WHEN** a cell of the active row has "o" as red and a cell of the active column has "o" as yellow
 - **THEN** the "o" key SHALL be white
+
+### Requirement: Highlight a letter in the rings
+A right-click (or long press) on a letter key of the on-screen keyboard SHALL highlight that key and every ring entry of that letter on the board, without opening the browser menu and without typing the letter. Any other action SHALL clear the highlight: a click anywhere, a right-click anywhere but a letter key, or any key press.
+
+#### Scenario: Right-click highlights the letter's ring entries
+- **WHEN** rings hold "e" in three boxes and the player right-clicks the "e" key
+- **THEN** those three boxes and the "e" key SHALL be highlighted, no other box SHALL be, and the draft SHALL be unchanged
+
+#### Scenario: Another action clears the highlight
+- **WHEN** a letter is highlighted and the player clicks anywhere, right-clicks outside the letter keys, or presses a key
+- **THEN** no box or key SHALL be highlighted
 
 ### Requirement: Word completion
 A word SHALL become complete when all 5 of its cells are locked, whether those locks came from guesses on that word, from crossing words, or both. A completed word SHALL be shown as solved.

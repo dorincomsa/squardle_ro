@@ -1,6 +1,6 @@
 import type { Feedback } from '../domain/feedback';
 import type { GameState } from '../domain/game';
-import { type Geometry, geometry, isLetterCell } from '../domain/layout';
+import { colOf, type Geometry, geometry, isLetterCell, rowOf } from '../domain/layout';
 import { answerAt } from '../domain/puzzle';
 import { type Cell, RING_MAX, type Status } from '../domain/rules';
 
@@ -12,6 +12,8 @@ export interface RingEntry {
   /** The guess's arrow counts, kept with the letter: sideways (◀ ▶) and up/down (▲ ▼). */
   readonly arrowsH: number;
   readonly arrowsV: number;
+  /** Same letter as the one picked on the keyboard (right-click / long press). */
+  readonly highlight: boolean;
 }
 
 /** Everything a cell draws; computed, never stored. */
@@ -38,10 +40,19 @@ export interface BoardView {
   readonly cells: readonly CellView[];
   /** Keyboard colour per letter, relative to the active row + column (absent = neutral). */
   readonly keyColors: ReadonlyMap<string, Status>;
+  /** Grid row (0..4) of the active slot's row word, marked by an arrow on the left; null if solved or the game is over. */
+  readonly activeRow: number | null;
+  /** Grid column (0..4) of the active slot's column word, marked by an arrow above; null if solved or the game is over. */
+  readonly activeCol: number | null;
 }
 
-/** Pure projection of the game, the typed draft and the current flash onto the 25 cells. */
-export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<Cell, Feedback>): BoardView {
+/** Pure projection of the game, the typed draft, the current flash and the highlighted letter onto the 25 cells. */
+export function toBoardView(
+  state: GameState,
+  draft: string,
+  flash: ReadonlyMap<Cell, Feedback>,
+  highlight: string | null = null,
+): BoardView {
   const g = geometry(state.puzzle.layout);
   const playing = state.outcome === 'playing';
 
@@ -66,7 +77,7 @@ export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<
     const typed = k === undefined ? null : (draft[k] ?? null);
 
     const ring = state.rings[cell].map(({ letter, status, round, rowCount, colCount }) => (
-      { letter, status, box: round % RING_MAX, arrowsH: rowCount, arrowsV: colCount }
+      { letter, status, box: round % RING_MAX, arrowsH: rowCount, arrowsV: colCount, highlight: letter === highlight }
     ));
 
     const shown = { ...base, blank: false, ring };
@@ -84,7 +95,14 @@ export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<
     return { ...shown, letter: typed, status: null };
   });
 
-  return { cells, keyColors: keyColors(state, g) };
+  const [rowLine, colLine] = g.slots[state.slot];
+  return {
+    cells,
+    keyColors: keyColors(state, g),
+    // arrows only point at the word(s) the next guess is written to
+    activeRow: playing && !state.solved[rowLine] ? rowOf(g.lines[rowLine].cells[0]) : null,
+    activeCol: playing && !state.solved[colLine] ? colOf(g.lines[colLine].cells[0]) : null,
+  };
 }
 
 interface KeyFacts {
