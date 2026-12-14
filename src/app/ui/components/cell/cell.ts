@@ -8,7 +8,7 @@ const RING_AREA = [
   [4, 4], [4, 3], [4, 2], [4, 1], [3, 1], [2, 1],
 ].map(([r, c]) => `${r} / ${c}`);
 
-/** One board square: background, centre letter, direction arrows, ring of earlier letters. */
+/** One board square: background, centre letter, direction arrows, ring of earlier letters (with their arrows). */
 @Component({
   selector: 'app-cell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +21,7 @@ const RING_AREA = [
     @let v = view();
     @if (!v.blank) {
       @for (e of v.ring; track e.box) {
-        <span class="box st-{{ e.status }}" [style.grid-area]="area[e.box]">{{ e.letter }}</span>
+        <span class="box st-{{ e.status }}" [style.grid-area]="area[e.box]">{{ e.letter }}@if (e.arrowsV) {<span class="edge n">@for (_ of count(e.arrowsV); track $index) {<i></i>}</span><span class="edge s">@for (_ of count(e.arrowsV); track $index) {<i></i>}</span>}@if (e.arrowsH) {<span class="edge w">@for (_ of count(e.arrowsH); track $index) {<i></i>}</span><span class="edge e">@for (_ of count(e.arrowsH); track $index) {<i></i>}</span>}</span>
       }
       <span class="mid" [class.arrows]="v.arrowsH || v.arrowsV">
         @if (v.arrowsV) { <span class="arr up">@for (a of arrows('▲', v.arrowsV); track $index) {<i>{{ a }}</i>}</span> }
@@ -58,7 +58,21 @@ const RING_AREA = [
       line-height: 1;
       border-radius: 2px;
       box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22);
+      position: relative;
     }
+    /* ring arrows: small triangles flush against the box's edges, clear of the letter */
+    .edge { position: absolute; display: flex; gap: 1px; justify-content: center; align-items: center; pointer-events: none; }
+    .edge.n { top: 0; inset-inline: 0; }
+    .edge.s { bottom: 0; inset-inline: 0; }
+    .edge.w { left: 0; inset-block: 0; flex-direction: column; }
+    .edge.e { right: 0; inset-block: 0; flex-direction: column; }
+    .edge i { --long: calc(var(--cell) * 0.06); --short: calc(var(--cell) * 0.035); background: currentColor; }
+    .n i, .s i { width: var(--long); height: var(--short); }
+    .w i, .e i { width: var(--short); height: var(--long); }
+    .n i { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    .s i { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+    .w i { clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+    .e i { clip-path: polygon(0 0, 100% 50%, 0 100%); }
     .mid {
       grid-area: 2 / 2 / 4 / 4;
       display: grid;
@@ -93,5 +107,9 @@ export class CellComponent {
 
   protected arrows(glyph: string, n: number): string[] {
     return Array<string>(n).fill(glyph);
+  }
+
+  protected count(n: number): null[] {
+    return Array<null>(n).fill(null);
   }
 }

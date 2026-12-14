@@ -9,6 +9,9 @@ export interface RingEntry {
   readonly status: Status;
   /** Ring box 0..11, clockwise from the top-left: the guess number, wrapping after 12. */
   readonly box: number;
+  /** The guess's arrow counts, kept with the letter: sideways (◀ ▶) and up/down (▲ ▼). */
+  readonly arrowsH: number;
+  readonly arrowsV: number;
 }
 
 /** Everything a cell draws; computed, never stored. */
@@ -60,7 +63,9 @@ export function toBoardView(state: GameState, draft: string, flash: ReadonlyMap<
     const k = draftPos.get(cell);
     const typed = k === undefined ? null : (draft[k] ?? null);
 
-    const ring = state.rings[cell].map(({ letter, status, round }) => ({ letter, status, box: round % RING_MAX }));
+    const ring = state.rings[cell].map(({ letter, status, round, rowCount, colCount }) => (
+      { letter, status, box: round % RING_MAX, arrowsH: rowCount, arrowsV: colCount }
+    ));
 
     // locked: stays green and keeps its ring; the draft may be written over it (display only)
     const locked = state.locked[cell];

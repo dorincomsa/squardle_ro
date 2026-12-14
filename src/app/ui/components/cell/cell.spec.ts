@@ -31,9 +31,9 @@ describe('CellComponent', () => {
 
   it('draws the ring with status boxes; white and black boxes have borders', async () => {
     const ring = [
-      { letter: 'e', status: 'yellow' as const, box: 1 },
-      { letter: 's', status: 'black' as const, box: 4 },
-      { letter: 'o', status: 'white' as const, box: 11 },
+      { letter: 'e', status: 'yellow' as const, box: 1, arrowsH: 0, arrowsV: 0 },
+      { letter: 's', status: 'black' as const, box: 4, arrowsH: 0, arrowsV: 0 },
+      { letter: 'o', status: 'white' as const, box: 11, arrowsH: 0, arrowsV: 0 },
     ];
     const style = Object.assign(document.createElement('style'), { textContent: globalCss });
     document.head.append(style);
@@ -46,6 +46,21 @@ describe('CellComponent', () => {
     const border = (b: HTMLElement) => getComputedStyle(b).borderTopStyle;
     expect(boxes.map(border)).toEqual(['none', 'solid', 'solid']);
     style.remove();
+  });
+
+  it('keeps the arrows on a ring box, against its edges', async () => {
+    const ring = [
+      { letter: 'a', status: 'orange' as const, box: 0, arrowsH: 2, arrowsV: 1 },
+      { letter: 'b', status: 'white' as const, box: 1, arrowsH: 0, arrowsV: 0 },
+    ];
+    const el = await render({ ...base, ring });
+    const [orange, white] = [...el.querySelectorAll<HTMLElement>('.box')];
+    const n = (side: string) => orange.querySelectorAll(`.edge.${side} i`).length;
+    expect([n('w'), n('e'), n('n'), n('s')]).toEqual([2, 2, 1, 1]);
+    expect(orange.textContent).toBe('a');
+    expect(white.querySelectorAll('.edge').length).toBe(0);
+    const edge = (side: string) => getComputedStyle(orange.querySelector(`.edge.${side}`)!);
+    expect([edge('n').top, edge('s').bottom, edge('w').left, edge('e').right]).toEqual(['0px', '0px', '0px', '0px']);
   });
 
   it('renders nothing inside a blank cell', async () => {

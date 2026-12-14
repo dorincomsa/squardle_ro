@@ -48,13 +48,13 @@ describe('toBoardView', () => {
     expect(v[cellOf(0, 4)]).toMatchObject({ letter: 't', status: 'orange', arrowsH: 1, arrowsV: 1 });
 
     const after = toBoardView(state, '', none).cells[cellOf(0, 3)];
-    expect(after).toMatchObject({ letter: null, status: null, arrowsH: 0, ring: [{ letter: 'a', status: 'yellow', box: 0 }] });
+    expect(after).toMatchObject({ letter: null, status: null, arrowsH: 0, ring: [{ letter: 'a', status: 'yellow', box: 0, arrowsH: 1, arrowsV: 0 }] });
   });
 
   it('puts each ring letter in the box of its guess number', () => {
     // cell (1,2) belongs to column 2 only, so the 1st guess (slot 0) never reaches it
     const s = replay(SMALL, ['zzzzz', 'zzzzz']);
-    expect(toBoardView(s, '', none).cells[cellOf(1, 2)].ring).toEqual([{ letter: 'z', status: 'black', box: 1 }]);
+    expect(toBoardView(s, '', none).cells[cellOf(1, 2)].ring).toEqual([{ letter: 'z', status: 'black', box: 1, arrowsH: 0, arrowsV: 0 }]);
   });
 
   it('wraps ring boxes after 12 guesses and drops older letters', () => {
@@ -71,7 +71,9 @@ describe('toBoardView', () => {
     expect(ring.length).toBeGreaterThan(0);
     const v = toBoardView(state, '', none).cells;
     expect(v[cellOf(0, 3)]).toMatchObject({ letter: 't', status: 'green' });
-    expect(v[cellOf(0, 3)].ring).toEqual(ring.map((m) => ({ letter: m.letter, status: m.status, box: m.round % 12 })));
+    expect(v[cellOf(0, 3)].ring).toEqual(ring.map((m) => ({
+      letter: m.letter, status: m.status, box: m.round % 12, arrowsH: m.rowCount, arrowsV: m.colCount,
+    })));
   });
 
   it('marks the four blanks of the small layout', () => {
